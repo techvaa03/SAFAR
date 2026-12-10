@@ -19,8 +19,7 @@ Open `http://127.0.0.1:8080/`.
 
 ## Image sources
 
-Travel photographs are stored locally under `assets/`. Place-specific temple
-photos are sourced from Wikimedia Commons; the Surkanda Devi photo is loaded
-from its Commons thumbnail. Hotel and trek photos are representative
-photographs from Unsplash and are not presented as photos of a specific
-property or trail.
+Travel photographs are stored locally under `assets/places/`. Place-specific
+photos are sourced from Google Maps place imagery or Wikimedia Commons.
+The app does not substitute a generic image when a place-specific photograph
+is unavailable; those cards display a "Photo unavailable" label instead.

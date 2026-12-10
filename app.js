@@ -1420,8 +1420,66 @@
   }
 
   const PLACE_PHOTOS = {
+    'Welcomhotel by ITC — The Savoy': { src: 'assets/places/welcomhotel-by-itc-the-savoy.jpg', alt: 'Welcomhotel by ITC — The Savoy' },
+    'Brahmakamal': { src: 'assets/places/brahmakamal.jpg', alt: 'Brahmakamal' },
+    'The Claridges Nabha Residence': { src: 'assets/places/the-claridges-nabha-residence.jpg', alt: 'The Claridges Nabha Residence' },
+    'The Vintage Hill Village': { src: 'assets/places/the-vintage-hill-village.jpg', alt: 'The Vintage Hill Village' },
+    'Hotel Wraveler Inn': { src: 'assets/places/hotel-wraveler-inn.jpg', alt: 'Hotel Wraveler Inn' },
+    'A Santorini Home by le Rêve': { src: 'assets/places/a-santorini-home-by-le-r-ve.jpg', alt: 'A Santorini Home by le Rêve' },
+    'Ananta Prana Homestay': { src: 'assets/places/ananta-prana-homestay.jpg', alt: 'Ananta Prana Homestay' },
+    'Landour Vintage Homestay': { src: 'assets/places/landour-vintage-homestay.jpg', alt: 'Landour Vintage Homestay' },
+    'The Brigadiers Cottage': { src: 'assets/places/the-brigadiers-cottage.jpg', alt: 'The Brigadiers Cottage' },
+    'Shalom Backpackers Mussoorie': { src: 'assets/places/shalom-backpackers-mussoorie.jpg', alt: 'Shalom Backpackers Mussoorie' },
+    'The Hosteller — Mall Road': { src: 'assets/places/the-hosteller-mall-road.jpg', alt: 'The Hosteller — Mall Road' },
+    'Zostel Plus Mussoorie': { src: 'assets/places/zostel-plus-mussoorie.jpg', alt: 'Zostel Plus Mussoorie' },
+    'The Social Stays Mussoorie': { src: 'assets/places/the-social-stays-mussoorie.jpg', alt: 'The Social Stays Mussoorie' },
+    'Nag Tibba Trek': { src: 'assets/places/nag-tibba-trek.jpg', alt: 'Nag Tibba Trek' },
+    'Lal Tibba Trek': { src: 'assets/places/lal-tibba-trek.jpg', alt: 'Lal Tibba Trek' },
+    'Camel\'s Back Road Walk': { src: 'assets/places/camels-back-road.jpg', alt: 'Camel\'s Back Road Walk' },
+    'George Everest Heritage Trail': { src: 'assets/places/george-everest-heritage-trail.jpg', alt: 'George Everest Heritage Trail' },
+    'Benog Hill Trek': { src: 'assets/places/benog-hill-trek.jpg', alt: 'Benog Hill Trek' },
+    'Cloud\'s End Forest Trek': { src: 'assets/places/clouds-end-forest-trek.jpg', alt: 'Cloud\'s End Forest Trek' },
+    'Jabarkhet Reserve Forest Trail': { src: 'assets/places/jabarkhet-reserve-forest-trail.jpg', alt: 'Jabarkhet Reserve Forest Trail' },
+    'Bhadraj Temple Trek': { src: 'assets/places/bhadraj-temple-trek.jpg', alt: 'Bhadraj Temple Trek' },
+    'Gun Hill': { src: 'assets/places/gun-hill.jpg', alt: 'Gun Hill' },
+    'Kempty Falls': { src: 'assets/places/kempty-falls.jpg', alt: 'Kempty Falls' },
+    'Landour & Char Dukan': { src: 'assets/places/landour-char-dukan.jpg', alt: 'Landour & Char Dukan' },
+    'George Everest House': { src: 'assets/places/george-everest-house.jpg', alt: 'George Everest House' },
+    'Cloud’s End': { src: 'assets/places/cloud-s-end.jpg', alt: 'Cloud’s End' },
+    'Cloud\'s End': { src: 'assets/places/cloud-s-end.jpg', alt: 'Cloud\'s End' },
+    'Mall Road': { src: 'assets/places/mall-road-mussoorie.jpg', alt: 'Mall Road, Mussoorie' },
+    'Dalai Hills': { src: 'assets/places/dalai-hills.jpg', alt: 'Dalai Hills' },
+    'Bhatta Falls': { src: 'assets/places/bhatta-falls.jpg', alt: 'Bhatta Falls' },
+    'Company Garden': { src: 'assets/places/company-garden.jpg', alt: 'Company Garden' },
+    'Lal Tibba': { src: 'assets/places/lal-tibba.jpg', alt: 'Lal Tibba' },
+    'The Hosteller Chakrata': { src: 'assets/places/the-hosteller-chakrata.jpg', alt: 'The Hosteller Chakrata' },
+    'Tree House Tiger Fall Eco Resort': { src: 'assets/places/tree-house-tiger-fall-eco-resort.jpg', alt: 'Tree House Tiger Fall Eco Resort' },
+    'Mohana House Home Stay': { src: 'assets/places/mohana-house-home-stay.jpg', alt: 'Mohana House Home Stay' },
+    'Pinaceae Resort': { src: 'assets/places/pinaceae-resort.jpg', alt: 'Pinaceae Resort' },
+    'Sunlight HomeStay Mohana': { src: 'assets/places/sunlight-homestay-mohana.jpg', alt: 'Sunlight HomeStay Mohana' },
+    'Kanasar Homestay': { src: 'assets/places/kanasar-homestay.jpg', alt: 'Kanasar Homestay' },
+    'Panchvati Eco Homestay': { src: 'assets/places/panchvati-eco-homestay.jpg', alt: 'Panchvati Eco Homestay' },
+    'Tiger Falls Trek': { src: 'assets/places/tiger-falls-trek.jpg', alt: 'Tiger Falls Trek' },
+    'Budher Caves Trek': { src: 'assets/places/budher-caves-trek.jpg', alt: 'Budher Caves Trek' },
+    'Thana Danda Peak Trek': { src: 'assets/places/thana-danda-peak-trek.jpg', alt: 'Thana Danda Peak Trek' },
+    'Chilmiri Neck': { src: 'assets/places/chilmiri-neck.jpg', alt: 'Chilmiri Neck' },
+    'Moila Top': { src: 'assets/places/moila-top.jpg', alt: 'Moila Top' },
+    'Moila Top Trek': { src: 'assets/places/moila-top-trek.jpg', alt: 'Moila Top Trek' },
+    'Moila Top — 2,750m': { src: 'assets/places/moila-top-selfie.jpg', alt: 'Moila Top — 2,750m' },
+    'Lokhandi Snow Point': { src: 'assets/places/lokhandi-snow-point.jpg', alt: 'Lokhandi Snow Point' },
+    'Tiger Falls': { src: 'assets/places/tiger-falls.jpg', alt: 'Tiger Falls' },
+    'Deoban "God\'s Forest"': { src: 'assets/places/deoban-god-s-forest.jpg', alt: 'Deoban "God\'s Forest"' },
+    'Jaunsari Village Homestay Experience': { src: 'assets/places/jaunsari-village-homestay-experience.jpg', alt: 'Jaunsari Village Homestay Experience' },
+    'Ramnagar Fort Riverside': { src: 'assets/places/ramnagar-fort-riverside.jpg', alt: 'Ramnagar Fort Riverside' },
+    'BHU New Vishwanath Temple': { src: 'assets/places/bhu-new-vishwanath-temple.jpg', alt: 'BHU New Vishwanath Temple' },
+    'BHU Campus Stroll': { src: 'assets/places/bhu-campus-stroll.jpg', alt: 'BHU Campus Stroll' },
+    'Dashashwamedh Riverfront': { src: 'assets/places/dashashwamedh-riverfront.jpg', alt: 'Dashashwamedh Riverfront' },
+    'Manikarnika Ghat Viewpoint': { src: 'assets/places/manikarnika-ghat-viewpoint.jpg', alt: 'Manikarnika Ghat Viewpoint' },
+    'Assi Ghat at Sunrise': { src: 'assets/places/assi-ghat-varanasi.jpg', alt: 'Assi Ghat at Sunrise' },
+    'Old City Heritage-Lane Walk': { src: 'assets/places/vishwanath-gali-varanasi.jpg', alt: 'Old City Heritage-Lane Walk' },
+    'Sarnath Archaeological Circuit': { src: 'assets/places/sarnath-varanasi.jpg', alt: 'Sarnath Archaeological Circuit' },
     'Maa Surkanda Devi': {
-      src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/Monsoon_at_Surkanda_Devi_Temple.jpg/960px-Monsoon_at_Surkanda_Devi_Temple.jpg',
+      src: 'assets/places/maa-surkanda-devi.jpg',
       alt: 'Surkanda Devi Temple'
     },
     'Bhadraj Temple': {
@@ -1436,6 +1494,14 @@
       src: 'assets/places/lakhamandal-temple.jpg',
       alt: 'Lakhamandal Temple'
     }
+  };
+
+  const HOME_PHOTOS = {
+    'Kempty Falls': { src: 'assets/places/kempty-falls-alt.jpg', alt: 'Kempty Falls' },
+    'Gun Hill': { src: 'assets/places/gun-hill-alt.jpg', alt: 'Gun Hill' },
+    'Lal Tibba': { src: 'assets/places/lal-tibba-alt.jpg', alt: 'Lal Tibba' },
+    'Tiger Falls': { src: 'assets/places/tiger-falls-alt.jpg', alt: 'Tiger Falls' },
+    'Chilmiri Neck': { src: 'assets/places/chilmiri-neck-alt.jpg', alt: 'Chilmiri Neck' }
   };
 
   function applyPlacePhotos() {
@@ -1457,16 +1523,10 @@
       const card = media.closest('.temple-card, .selfie-card, .featured-card, .stay-card, .gem-card, .place-card');
       const name = card ? getCardName(media) : '';
       const screenId = card?.closest('.screen')?.id || '';
-      const exactPhoto = PLACE_PHOTOS[name];
+      const exactPhoto = screenId === 'screen-home' || screenId === 'screen-chakrata-home'
+        ? HOME_PHOTOS[name] || PLACE_PHOTOS[name]
+        : PLACE_PHOTOS[name];
       let photo = exactPhoto;
-
-      if (!photo && screenId.includes('stay')) {
-        photo = { src: 'assets/hotel.jpg', alt: 'Hotel accommodation photograph' };
-      } else if (!photo && screenId.includes('treks')) {
-        photo = { src: 'assets/trek.jpg', alt: 'Mountain trekking trail photograph' };
-      } else if (!photo && (screenId.includes('selfie') || screenId.includes('hidden'))) {
-        photo = { src: 'assets/mountain.jpg', alt: `${name || 'Mountain'} landscape` };
-      }
 
       if (photo) {
         media.classList.add('photo-media');
@@ -1476,11 +1536,95 @@
         return;
       }
 
-      if (screenId.includes('temples') &&
+      if ((screenId.includes('temples') || screenId.includes('stay') ||
+        screenId.includes('treks') || screenId.includes('selfie') ||
+        screenId.includes('hidden')) &&
         (media.classList.contains('card-emoji-box') || media.classList.contains('sc-emoji'))) {
         media.classList.add('photo-unavailable');
         media.textContent = 'Photo unavailable';
       }
+    });
+  }
+
+  function restoreInterfaceSymbols() {
+    const categorySymbols = {
+      Food: '🍜', Stay: '🏨', Temples: '🛕', 'Selfie Spots': '🤳',
+      'Hidden Gems': '💎', Treks: '🥾', 'Local Market': '🛒',
+      'Must Visit': '🛕', Ghats: '🌊', Walks: '🥾', 'Photo Spots': '📸'
+    };
+    const moodSymbols = {
+      All: '✨', Adventure: '🏔️', Relaxing: '😌', Budget: '💰',
+      Family: '👨‍👩‍👧', Religious: '🙏', Photography: '📸'
+    };
+    const navSymbols = { explore: '🏠', map: '🗺️', plan: '📅', community: '👥', profile: '👤' };
+
+    document.querySelectorAll('.logo-icon').forEach(icon => icon.textContent = '🏔️');
+    document.querySelectorAll('.notif-btn').forEach(button => button.textContent = '🔔');
+    document.querySelectorAll('.feedback-btn').forEach(button => button.textContent = '💬 Feedback');
+    document.querySelectorAll('.banner-icon').forEach(icon => icon.textContent = '🙋');
+    document.querySelectorAll('.search-box > span, .search-row > span').forEach(icon => icon.textContent = '🔍');
+    document.querySelectorAll('.hero-title').forEach(title => {
+      if (!title.textContent.includes('👋')) title.textContent += ' 👋';
+    });
+
+    const citySymbols = ['🏔️', '🌲', '🪔'];
+    document.querySelectorAll('.city-card').forEach((card, index) => {
+      const symbol = card.firstElementChild;
+      if (symbol) symbol.textContent = citySymbols[index] || '';
+      const tagTexts = card.querySelectorAll(':scope > div > span');
+      const tagSymbols = index === 0
+        ? ['🌄', '🌊', '🛕', '🏨']
+        : index === 1
+          ? ['💦', '🌲', '🎭', '🥾']
+          : ['🛕', '🌅', '🧵', '🍲'];
+      tagTexts.forEach((tag, tagIndex) => {
+        if (!tag.textContent.trim().startsWith(tagSymbols[tagIndex])) {
+          tag.textContent = `${tagSymbols[tagIndex]} ${tag.textContent.trim()}`;
+        }
+      });
+    });
+    const cityPageSymbol = document.querySelector('#screen-city > div > div:nth-child(2) > div:first-child');
+    if (cityPageSymbol) cityPageSymbol.textContent = '🗺️';
+
+    const headerSymbols = {
+      Temples: '🛕', 'Hidden Gems': '💎', 'Local Market': '🛒', Food: '🍜'
+    };
+    document.querySelectorAll('.list-header-title').forEach(title => {
+      const label = title.textContent.trim();
+      const symbol = headerSymbols[label];
+      if (symbol && !label.includes(symbol)) title.textContent = `${symbol} ${label}`;
+    });
+
+    const headerEmoji = {
+      Temples: '🛕', 'Hidden Gems': '💎', 'Local Market': '🛒', Food: '🍜'
+    };
+    document.querySelectorAll('.list-header').forEach(header => {
+      const title = header.querySelector('.list-header-title')?.textContent.trim();
+      const icon = header.querySelector('.list-header-emoji');
+      const label = Object.keys(headerEmoji).find(key => title?.includes(key));
+      if (icon && label) {
+        icon.textContent = headerEmoji[label];
+      } else if (icon) {
+        icon.textContent = '';
+      }
+    });
+    document.querySelectorAll('.cat-icon').forEach(icon => {
+      const label = icon.closest('.cat-item')?.querySelector('.cat-label')?.textContent.trim();
+      icon.textContent = categorySymbols[label] || '';
+    });
+    document.querySelectorAll('.mood-chip').forEach(chip => {
+      const label = chip.textContent.trim();
+      chip.textContent = `${moodSymbols[label] || ''} ${label}`.trim();
+    });
+    document.querySelectorAll('.nav-item').forEach(item => {
+      const icon = item.querySelector('.nav-icon');
+      const key = item.id.replace('nav-', '');
+      if (icon) icon.textContent = navSymbols[key] || '';
+    });
+
+    const gemSymbols = ['☕', '🌲', '🍜'];
+    document.querySelectorAll('.gem-emoji').forEach((icon, index) => {
+      icon.textContent = gemSymbols[index % gemSymbols.length];
     });
   }
 
@@ -1525,3 +1669,4 @@
   });
 
   applyPlacePhotos();
+  restoreInterfaceSymbols();
