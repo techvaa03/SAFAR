@@ -26,3 +26,6 @@ is unavailable; those cards display a "Photo unavailable" label instead.
 
 The “Explore by Category” tiles use separate, unique photographs stored under
 `assets/categories/` so category imagery is never reused for a place card.
+
+The “City Highlights” carousels use distinct, place-specific photographs from
+the local `assets/places/` collection for Mussoorie, Chakrata, and Banaras.
