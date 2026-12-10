@@ -23,3 +23,6 @@ Travel photographs are stored locally under `assets/places/`. Place-specific
 photos are sourced from Google Maps place imagery or Wikimedia Commons.
 The app does not substitute a generic image when a place-specific photograph
 is unavailable; those cards display a "Photo unavailable" label instead.
+
+The “Explore by Category” tiles use separate, unique photographs stored under
+`assets/categories/` so category imagery is never reused for a place card.

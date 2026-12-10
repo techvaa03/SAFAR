@@ -1504,6 +1504,20 @@
     'Chilmiri Neck': { src: 'assets/places/chilmiri-neck-alt.jpg', alt: 'Chilmiri Neck' }
   };
 
+  const CATEGORY_PHOTOS = {
+    Food: { src: 'assets/categories/food.jpg', alt: 'Indian food' },
+    Stay: { src: 'assets/categories/stay.jpg', alt: 'Hotel accommodation' },
+    Temples: { src: 'assets/categories/temples.jpg', alt: 'Hindu temple' },
+    'Selfie Spots': { src: 'assets/categories/selfie.jpg', alt: 'Mountain viewpoint' },
+    'Hidden Gems': { src: 'assets/categories/hidden.jpg', alt: 'Hidden waterfall' },
+    Treks: { src: 'assets/categories/treks.jpg', alt: 'Mountain trekking trail' },
+    'Local Market': { src: 'assets/categories/market.jpg', alt: 'Local market' },
+    'Must Visit': { src: 'assets/categories/visit.jpg', alt: 'Varanasi landmark' },
+    Ghats: { src: 'assets/categories/ghats.jpg', alt: 'Varanasi riverfront ghats' },
+    Walks: { src: 'assets/categories/walks.jpg', alt: 'Varanasi old-city walking lane' },
+    'Photo Spots': { src: 'assets/categories/selfie.jpg', alt: 'Photography spot' }
+  };
+
   function applyPlacePhotos() {
     document.querySelectorAll('.card-save, .btn-save-card').forEach(button => {
       button.textContent = 'Save';
@@ -1610,7 +1624,16 @@
     });
     document.querySelectorAll('.cat-icon').forEach(icon => {
       const label = icon.closest('.cat-item')?.querySelector('.cat-label')?.textContent.trim();
-      icon.textContent = categorySymbols[label] || '';
+      const photo = CATEGORY_PHOTOS[label];
+      if (photo) {
+        icon.replaceChildren();
+        const image = document.createElement('img');
+        image.src = photo.src;
+        image.alt = photo.alt;
+        icon.appendChild(image);
+      } else {
+        icon.textContent = categorySymbols[label] || '';
+      }
     });
     document.querySelectorAll('.mood-chip').forEach(chip => {
       const label = chip.textContent.trim();
