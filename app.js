@@ -154,7 +154,7 @@
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     target.classList.add('active');
       if (screen === 'map' || screen === 'community') updateSharedCityContent();
-    document.title = 'सfar';
+    document.title = 'Safar';
     window.scrollTo(0,0);
     updateNav(screen);
   }
@@ -451,7 +451,7 @@
         <div class="hero-overlay"></div>
         <div class="hero-content">
           <div class="top-bar">
-            <div class="app-logo"><div class="logo-icon"></div><div><div class="app-name">सfar</div><div class="app-tagline">Travel like you know someone there.</div></div></div>
+            <div class="app-logo"><div class="logo-icon"></div><div><div class="app-name">Safar</div><div class="app-tagline">Travel like you know someone there.</div></div></div>
             <button onclick="goTo('city')" style="background:rgba(255,255,255,0.15);color:#fff;border:none;border-radius:8px;padding:5px 11px;font-size:11px;font-weight:700;cursor:pointer"> Cities</button>
           </div>
           <div class="hero-title">Welcome to Banaras </div>
@@ -1315,7 +1315,7 @@
     const destination = getCardDestination(button);
     const query = `${name}, ${destination.mapsCity}, ${destination.state}`;
     const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
-    const message = `Check out ${name} in ${destination.city} on सfar:\n${mapsUrl}`;
+    const message = `Check out ${name} in ${destination.city} on Safar:\n${mapsUrl}`;
     const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
     window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
   }
@@ -1446,14 +1446,29 @@
     'Landour & Char Dukan': { src: 'assets/places/landour-char-dukan.jpg', alt: 'Landour & Char Dukan' },
     'George Everest House': { src: 'assets/places/george-everest-house.jpg', alt: 'George Everest House' },
     'Cloud’s End': { src: 'assets/places/cloud-s-end.jpg', alt: 'Cloud’s End' },
-    'Cloud\'s End': { src: 'assets/places/cloud-s-end.jpg', alt: 'Cloud\'s End' },
     'Mall Road': { src: 'assets/places/mall-road-mussoorie.jpg', alt: 'Mall Road, Mussoorie' },
     'Dalai Hills': { src: 'assets/places/dalai-hills.jpg', alt: 'Dalai Hills' },
     'Bhatta Falls': { src: 'assets/places/bhatta-falls.jpg', alt: 'Bhatta Falls' },
     'Jwala Devi': { src: 'assets/places/jwala-devi-mussoorie.jpg', alt: 'Jwala Devi Temple, Mussoorie' },
+    'Jwala Devi Temple': { src: 'assets/places/jwala-devi-mussoorie.jpg', alt: 'Jwala Devi Temple, Mussoorie' },
     'Company Garden': { src: 'assets/places/company-garden.jpg', alt: 'Company Garden' },
     'Lal Tibba': { src: 'assets/places/lal-tibba.jpg', alt: 'Lal Tibba' },
     'Lakhamandal': { src: 'assets/places/lakhamandal-temple.jpg', alt: 'Lakhamandal Temple' },
+    'Lakhamandal Temple': { src: 'assets/places/lakhamandal-temple.jpg', alt: 'Lakhamandal Temple' },
+    'Shedup Choepelling Temple': { src: 'assets/places/shedup-choepelling-temple.jpg', alt: 'Shedup Choepelling Temple, Mussoorie' },
+    'Jharipani Falls': { src: 'assets/places/jharipani-falls.jpg', alt: 'Jharipani Falls, Mussoorie' },
+    'Mossy Falls': { src: 'assets/places/mossy-falls.jpg', alt: 'Mossy Falls, Mussoorie' },
+    'Jabarkhet Nature Reserve': { src: 'assets/places/jabarkhet-reserve-forest-trail.jpg', alt: 'Jabarkhet Nature Reserve, Mussoorie' },
+    'Benog Wildlife Sanctuary': { src: 'assets/places/benog-wildlife-sanctuary.jpg', alt: 'Benog Wildlife Sanctuary, Mussoorie' },
+    'Happy Valley': { src: 'assets/places/happy-valley.jpg', alt: 'Happy Valley, Mussoorie' },
+    'Sisters Bazaar, Landour': { src: 'assets/places/sisters-bazaar.jpg', alt: 'Sisters Bazaar, Landour' },
+    'Tibetan Market': { src: 'assets/places/tibetan-market.jpg', alt: 'Tibetan Market, Mussoorie' },
+    'Kulri Bazaar': { src: 'assets/places/kulri-bazaar.jpg', alt: 'Kulri Bazaar, Mussoorie' },
+    'Mall Road Shops': { src: 'assets/places/mall-road-mussoorie.jpg', alt: 'Mall Road Shops, Mussoorie' },
+    'Library Bazaar (Gandhi Chowk)': { src: 'assets/places/library-bazaar.jpg', alt: 'Library Bazaar, Mussoorie' },
+    'Singori': { src: 'assets/places/singori.jpg', alt: 'Traditional Singori sweet' },
+    'Papa Laphing': { src: 'assets/places/papa-laphing.jpg', alt: 'Laphing at Mussoorie' },
+    'Char Dukan, Landour': { src: 'assets/places/landour-char-dukan.jpg', alt: 'Char Dukan, Landour' },
     'The Hosteller Chakrata': { src: 'assets/places/the-hosteller-chakrata.jpg', alt: 'The Hosteller Chakrata' },
     'Tree House Tiger Fall Eco Resort': { src: 'assets/places/tree-house-tiger-fall-eco-resort.jpg', alt: 'Tree House Tiger Fall Eco Resort' },
     'Mohana House Home Stay': { src: 'assets/places/mohana-house-home-stay.jpg', alt: 'Mohana House Home Stay' },
@@ -1473,18 +1488,63 @@
     'Deoban "God\'s Forest"': { src: 'assets/places/deoban-god-s-forest.jpg', alt: 'Deoban "God\'s Forest"' },
     'Jaunsari Village Homestay Experience': { src: 'assets/places/jaunsari-village-homestay-experience.jpg', alt: 'Jaunsari Village Homestay Experience' },
     'Ramnagar Fort Riverside': { src: 'assets/places/ramnagar-fort-riverside.jpg', alt: 'Ramnagar Fort Riverside' },
-    'Ramnagar Fort and Museum': { src: 'assets/places/ramnagar-fort-riverside.jpg', alt: 'Ramnagar Fort and Museum' },
     'BHU New Vishwanath Temple': { src: 'assets/places/bhu-new-vishwanath-temple.jpg', alt: 'BHU New Vishwanath Temple' },
     'Banaras Hindu University': { src: 'assets/places/bhu-campus-stroll.jpg', alt: 'Banaras Hindu University' },
-    'BHU Campus Stroll': { src: 'assets/places/bhu-campus-stroll.jpg', alt: 'BHU Campus Stroll' },
     'Dashashwamedh Riverfront': { src: 'assets/places/dashashwamedh-riverfront.jpg', alt: 'Dashashwamedh Riverfront' },
-    'Dashashwamedh Ghat': { src: 'assets/categories/ghats.jpg', alt: 'Dashashwamedh Ghat' },
+    'Dashashwamedh Ghat': { src: 'assets/places/dashashwamedh-ghat-varanasi.jpg', alt: 'Dashashwamedh Ghat' },
     'Assi Ghat': { src: 'assets/places/assi-ghat-varanasi.jpg', alt: 'Assi Ghat' },
     'Sarnath': { src: 'assets/places/sarnath-varanasi.jpg', alt: 'Sarnath' },
     'Manikarnika Ghat Viewpoint': { src: 'assets/places/manikarnika-ghat-viewpoint.jpg', alt: 'Manikarnika Ghat Viewpoint' },
-    'Assi Ghat at Sunrise': { src: 'assets/places/assi-ghat-varanasi.jpg', alt: 'Assi Ghat at Sunrise' },
     'Old City Heritage-Lane Walk': { src: 'assets/places/vishwanath-gali-varanasi.jpg', alt: 'Old City Heritage-Lane Walk' },
+    'Tulsi Ghat': { src: 'assets/places/tulsi-ghat-varanasi.jpg', alt: 'Tulsi Ghat, Varanasi' },
+    'Bhadaini Ghat': { src: 'assets/places/bhadaini-ghat-varanasi.jpg', alt: 'Bhadaini Ghat, Varanasi' },
+    'Chet Singh Ghat': { src: 'assets/places/chet-singh-ghat-varanasi.jpg', alt: 'Chet Singh Ghat, Varanasi' },
+    'Kedar Ghat': { src: 'assets/places/kedar-ghat-varanasi.jpg', alt: 'Kedar Ghat, Varanasi' },
+    'Darbhanga Ghat': { src: 'assets/places/darbhanga-ghat-varanasi.jpg', alt: 'Darbhanga Ghat, Varanasi' },
+    'Manikarnika Ghat': { src: 'assets/places/manikarnika-ghat-varanasi.jpg', alt: 'Manikarnika Ghat, Varanasi' },
+    'Man Mandir Ghat': { src: 'assets/places/man-mandir-ghat-varanasi.jpg', alt: 'Man Mandir Ghat, Varanasi' },
+    'Scindia Ghat': { src: 'assets/places/scindia-ghat-varanasi.jpg', alt: 'Scindia Ghat, Varanasi' },
+    'Lalita Ghat': { src: 'assets/places/lalita-ghat-varanasi.jpg', alt: 'Lalita Ghat, Varanasi' },
+    'Sant Ravidas Ghat': { src: 'assets/places/sant-ravidas-ghat-varanasi.jpg', alt: 'Sant Ravidas Ghat, Varanasi' },
+    'Panchaganga Ghat': { src: 'assets/places/panchaganga-ghat-varanasi.jpg', alt: 'Panchaganga Ghat, Varanasi' },
+    'Kashi Vishwanath Temple': { src: 'assets/places/kashi-vishwanath-temple-varanasi.jpg', alt: 'Kashi Vishwanath Temple' },
+    'Sankat Mochan Hanuman Temple': { src: 'assets/places/sankat-mochan-hanuman-temple-varanasi.jpg', alt: 'Sankat Mochan Hanuman Temple' },
+    'Durga Kund Temple': { src: 'assets/places/durga-kund-temple-varanasi.jpg', alt: 'Durga Kund Temple' },
+    'New Vishwanath Temple (BHU)': { src: 'assets/places/new-vishwanath-temple-bhu-varanasi.jpg', alt: 'New Vishwanath Temple at Banaras Hindu University' },
+    'Tulsi Manas Temple': { src: 'assets/places/tulsi-manas-temple-varanasi.jpg', alt: 'Tulsi Manas Temple' },
+    'Mulagandha Kuti Vihara': { src: 'assets/places/mulagandha-kuti-vihara-varanasi.jpg', alt: 'Mulagandha Kuti Vihara at Sarnath' },
+    'Old City Guesthouses': { src: 'assets/places/old-city-guesthouses-varanasi.jpg', alt: 'Old-city guesthouses in Varanasi' },
+    'Cantonment Hotels': { src: 'assets/places/cantonment-hotels-varanasi.jpg', alt: 'Hotels in Varanasi Cantonment' },
+    'Sunrise Ghat Walk': { src: 'assets/places/sunrise-ghat-walk-varanasi.jpg', alt: 'Sunrise walk at a Varanasi ghat' },
+    'Banarasi Paan': { src: 'assets/places/banarasi-paan-varanasi.jpg', alt: 'Banarasi paan' },
+    'Assi Ghat Homestays': { src: 'assets/places/assi-ghat-varanasi.jpg', alt: 'Assi Ghat homestay area, Varanasi' },
+    'Heritage Havelis': { src: 'assets/places/heritage-havelis.jpg', alt: 'Heritage haveli in Varanasi' },
+    'Baati Chokha': { src: 'assets/places/baati-chokha.jpg', alt: 'Baati chokha meal' },
+    'Lassi at Blue Lassi Shop': { src: 'assets/places/blue-lassi.jpg', alt: 'Blue Lassi Shop, Varanasi' },
+    'Bajardiha Silk-Weaving Neighbourhood': { src: 'assets/places/bajardiha-silk-weaving-neighbourhood.jpg', alt: 'Silk weaving neighbourhood in Varanasi' },
+    'Lalita Ghat and Nepali Temple': { src: 'assets/places/lalita-ghat-nepali-temple.jpg', alt: 'Lalita Ghat and Nepali Temple, Varanasi' },
+    'Sankat Mochan Area Morning Walk': { src: 'assets/places/sankat-mochan-morning-walk.jpg', alt: 'Morning walk around Sankat Mochan, Varanasi' },
+    'Chunar Fort Day Trip': { src: 'assets/places/chunar-fort.jpg', alt: 'Chunar Fort, Uttar Pradesh' },
+    'Banarasi Silk Weavers': { src: 'assets/places/banarasi-silk-weavers.jpg', alt: 'Banarasi silk weaving' },
+    'Vishwanath Gali': { src: 'assets/places/vishwanath-gali.jpg', alt: 'Vishwanath Gali, Varanasi' },
+    'Chowk Sweets and Paan': { src: 'assets/places/chowk-sweets-paan.jpg', alt: 'Chowk sweets and paan shops, Varanasi' },
+    'Assi to Dashashwamedh Ghat Walk': { src: 'assets/places/dashashwamedh-ghat-varanasi.jpg', alt: 'Assi to Dashashwamedh Ghat walking route' },
     'Sarnath Archaeological Circuit': { src: 'assets/places/sarnath-varanasi.jpg', alt: 'Sarnath Archaeological Circuit' },
+    'BHU Campus Stroll': { src: 'assets/places/bhu-campus-stroll.jpg', alt: 'Banaras Hindu University campus walk' },
+    'Mahasu Devta Temple': { src: 'assets/places/mahasu-devta-temple.jpg', alt: 'Mahasu Devta Temple near Chakrata' },
+    'Hanol Temple': { src: 'assets/places/hanol-temple.jpg', alt: 'Hanol Mahasu Devta Temple' },
+    'Deoban "God\'s Forest" Walk': { src: 'assets/places/deoban-god-s-forest.jpg', alt: 'Deoban forest walk near Chakrata' },
+    'Tiger Falls': { src: 'assets/places/tiger-falls.jpg', alt: 'Tiger Falls, Chakrata' },
+    'Moila Top': { src: 'assets/places/moila-top.jpg', alt: 'Moila Top, Chakrata' },
+    'Chilmiri Neck': { src: 'assets/places/chilmiri-neck.jpg', alt: 'Chilmiri Neck, Chakrata' },
+    'Lokhandi Snow Point': { src: 'assets/places/lokhandi-snow-point.jpg', alt: 'Lokhandi Snow Point, Chakrata' },
+    'The Hosteller Chakrata': { src: 'assets/places/the-hosteller-chakrata.jpg', alt: 'The Hosteller Chakrata' },
+    'Tree House Tiger Fall Eco Resort': { src: 'assets/places/tree-house-tiger-fall-eco-resort.jpg', alt: 'Tree House Tiger Fall Eco Resort' },
+    'Mohana House Home Stay': { src: 'assets/places/mohana-house-home-stay.jpg', alt: 'Mohana House Home Stay' },
+    'Pinaceae Resort': { src: 'assets/places/pinaceae-resort.jpg', alt: 'Pinaceae Resort, Chakrata' },
+    'Sunlight HomeStay Mohana': { src: 'assets/places/sunlight-homestay-mohana.jpg', alt: 'Sunlight Homestay Mohana' },
+    'Kanasar Homestay': { src: 'assets/places/kanasar-homestay.jpg', alt: 'Kanasar Homestay' },
+    'Panchvati Eco Homestay': { src: 'assets/places/panchvati-eco-homestay.jpg', alt: 'Panchvati Eco Homestay' },
     'Maa Surkanda Devi': {
       src: 'assets/places/maa-surkanda-devi.jpg',
       alt: 'Surkanda Devi Temple'
@@ -1496,10 +1556,6 @@
     'Nag Devta Temple': {
       src: 'assets/places/nag-devta-temple.jpg',
       alt: 'Nag Devta Temple'
-    },
-    'Lakhamandal Temple': {
-      src: 'assets/places/lakhamandal-temple.jpg',
-      alt: 'Lakhamandal Temple'
     }
   };
 
@@ -1557,9 +1613,9 @@
         return;
       }
 
-      if ((screenId.includes('temples') || screenId.includes('stay') ||
-        screenId.includes('treks') || screenId.includes('selfie') ||
-        screenId.includes('hidden')) &&
+      if ((screenId.includes('banaras') || screenId.includes('temples') ||
+        screenId.includes('stay') || screenId.includes('treks') ||
+        screenId.includes('selfie') || screenId.includes('hidden')) &&
         (media.classList.contains('card-emoji-box') || media.classList.contains('sc-emoji'))) {
         media.classList.add('photo-unavailable');
         media.textContent = 'Photo unavailable';
