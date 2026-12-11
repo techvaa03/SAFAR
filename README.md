@@ -16,6 +16,7 @@ Open `http://127.0.0.1:8080/`.
 - `index.html` - Page markup and destination screens
 - `styles.css` - Responsive application styles
 - `app.js` - Navigation, filtering, search, planning, and local browser storage
+<<<<<<< HEAD
 
 ## Image sources
 
@@ -29,3 +30,5 @@ The “Explore by Category” tiles use separate, unique photographs stored unde
 
 The “City Highlights” carousels use distinct, place-specific photographs from
 the local `assets/places/` collection for Mussoorie, Chakrata, and Banaras.
+=======
+>>>>>>> a4e597457ee2a7d0341d56a2832c81f18edf3c73
