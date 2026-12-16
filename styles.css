@@ -10,7 +10,7 @@
     /* ── SCREEN SYSTEM ── */
     .screen { display: none; min-height: 100vh; }
     .screen.active { display: block; }
-    .screen:not(#screen-city):not(#screen-welcome) { max-width: 420px; margin-inline: auto; }
+    .screen:not(#screen-city):not(#screen-welcome) { max-width: 1280px; margin-inline: auto; }
     #screen-city.active ~ .bottom-nav,
     #screen-city.active ~ .feedback-btn,
     #screen-welcome.active ~ .bottom-nav,
@@ -1821,3 +1821,336 @@
     .landing-login-btn.landing-logout-btn { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.5); }
     .landing-login-btn.landing-logout-btn:hover { background: rgba(255, 255, 255, 0.14); }
     @media (max-width: 520px) { .landing-user { display: none; } }
+
+    /* Device safety overrides
+       Keep every page usable at 320px, resize touch targets, and prevent
+       fixed navigation or wide cards from causing horizontal overflow. */
+    html {
+      width: 100%;
+      overflow-x: hidden;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    img,
+    svg,
+    video,
+    canvas {
+      max-width: 100%;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font-size: 16px;
+    }
+
+    .screen,
+    .travel-page-header,
+    .travel-page-content,
+    .plan-form-card,
+    .community-form-card,
+    .profile-card,
+    .sticky-bar,
+    .cards-list {
+      max-width: 100%;
+    }
+
+    .card-top,
+    .sc-top,
+    .feat-top,
+    .gem-card,
+    .ask-local-banner,
+    .profile-phone-input,
+    .search-row,
+    .search-box {
+      min-width: 0;
+    }
+
+    .card-info,
+    .sc-info,
+    .gem-info,
+    .feat-info,
+    .search-row input,
+    .search-box input {
+      min-width: 0;
+    }
+
+    @media (max-width: 760px) {
+      .bottom-nav {
+        bottom: max(10px, env(safe-area-inset-bottom));
+      }
+
+      #screen-home .category-scroll,
+      #screen-chakrata-home .category-scroll,
+      #screen-banaras-home .category-scroll,
+      #screen-home .cards-scroll,
+      #screen-chakrata-home .cards-scroll,
+      #screen-banaras-home .cards-scroll {
+        display: grid;
+        width: 100%;
+        overflow: visible;
+      }
+
+      #screen-home .category-scroll,
+      #screen-chakrata-home .category-scroll,
+      #screen-banaras-home .category-scroll {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      #screen-home .cards-scroll,
+      #screen-chakrata-home .cards-scroll,
+      #screen-banaras-home .cards-scroll {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      #screen-home .place-card,
+      #screen-chakrata-home .place-card,
+      #screen-banaras-home .place-card,
+      #screen-home .category-scroll .cat-item,
+      #screen-chakrata-home .category-scroll .cat-item,
+      #screen-banaras-home .category-scroll .cat-item {
+        width: 100%;
+      }
+
+      .nav-spacer {
+        height: calc(96px + env(safe-area-inset-bottom));
+      }
+
+      .travel-page-content {
+        width: calc(100% - 24px);
+      }
+
+      .plan-options,
+      .plan-style-options,
+      .plan-result-content .plan-chips {
+        min-width: 0;
+      }
+
+      .card-actions,
+      .sc-actions,
+      .feat-actions {
+        flex-wrap: wrap;
+      }
+
+      .action-btn,
+      .feat-btn {
+        min-height: 44px;
+      }
+
+      .card-emoji-box,
+      .sc-emoji,
+      .feat-emoji,
+      .photo-unavailable {
+        max-width: 38%;
+      }
+
+      .profile-fields-row {
+        grid-template-columns: minmax(92px, 0.65fr) minmax(0, 1.35fr);
+      }
+
+      .landing-topbar {
+        flex-wrap: wrap;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .bottom-nav {
+        left: 10px;
+        width: calc(100vw - 20px);
+        transform: none;
+        border-radius: 18px;
+      }
+
+      .nav-item {
+        min-height: 46px;
+      }
+
+      .feedback-btn {
+        min-height: 40px;
+      }
+
+      #screen-home .cards-scroll:not(.category-scroll),
+      #screen-chakrata-home .cards-scroll:not(.category-scroll),
+      #screen-banaras-home .cards-scroll:not(.category-scroll) {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      #screen-home .category-scroll,
+      #screen-chakrata-home .category-scroll,
+      #screen-banaras-home .category-scroll {
+        gap: 8px;
+      }
+
+      #screen-home .category-scroll .cat-icon,
+      #screen-chakrata-home .category-scroll .cat-icon,
+      #screen-banaras-home .category-scroll .cat-icon {
+        height: 96px;
+      }
+
+      .plan-options {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .plan-style-options {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .plan-result-content .plan-chips {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .profile-fields-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .card-top,
+      .sc-top {
+        align-items: stretch;
+      }
+
+      .card-emoji-box,
+      .sc-emoji,
+      .photo-unavailable {
+        width: 82px;
+        min-width: 82px;
+      }
+
+      .featured-card {
+        margin-inline: 12px;
+      }
+
+      .feat-top {
+        gap: 8px;
+        padding-inline: 12px;
+      }
+
+      .feat-emoji {
+        width: 64px;
+      }
+
+      .search-box,
+      .search-row {
+        gap: 6px;
+      }
+
+      .filter-btn {
+        min-height: 38px;
+        padding-inline: 8px;
+      }
+
+      .landing-main {
+        width: 100%;
+      }
+
+      .landing-top-actions {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .landing-footer {
+        align-items: flex-start;
+      }
+    }
+
+    @media (max-width: 360px) {
+      .nav-label {
+        font-size: 9px;
+      }
+
+      .nav-icon {
+        font-size: 17px;
+      }
+
+      .plan-form-card,
+      .community-form-card,
+      .profile-card {
+        padding-inline: 12px;
+      }
+
+      .plan-options {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .plan-options .plan-option {
+        display: grid;
+        grid-template-columns: 38px minmax(0, 1fr);
+        align-items: center;
+        text-align: left;
+      }
+
+      .plan-option-number,
+      .plan-option-title,
+      .plan-option-detail {
+        grid-column: 2;
+      }
+
+      .plan-option-number {
+        grid-column: 1;
+        grid-row: 1 / 4;
+        text-align: center;
+      }
+
+      .plan-option-title {
+        margin-top: 0;
+      }
+
+      .card-emoji-box,
+      .sc-emoji,
+      .photo-unavailable {
+        width: 72px;
+        min-width: 72px;
+      }
+
+      .card-info,
+      .sc-info {
+        padding-inline: 8px;
+      }
+
+      .verified-badge,
+      .sc-verified {
+        margin-left: 0;
+      }
+
+      .landing-brand-tagline {
+        max-width: 140px;
+      }
+    }
+
+    /* Desktop city layouts must never inherit the compact 420px mobile width. */
+    @media (min-width: 761px) {
+      #screen-home,
+      #screen-chakrata-home,
+      #screen-banaras-home,
+      #screen-temples,
+      #screen-selfie,
+      #screen-hidden,
+      #screen-treks,
+      #screen-market,
+      #screen-food,
+      #screen-stay,
+      #screen-mussoorie-visit,
+      [id^="screen-chakrata-"],
+      [id^="screen-banaras-"] {
+        width: 100%;
+        max-width: 1280px;
+      }
+
+      #screen-home .category-scroll,
+      #screen-chakrata-home .category-scroll,
+      #screen-banaras-home .category-scroll {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      #screen-home .cards-scroll,
+      #screen-chakrata-home .cards-scroll,
+      #screen-banaras-home .cards-scroll {
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      }
+
+      #screen-home .hero,
+      #screen-chakrata-home .hero,
+      #screen-banaras-home .hero {
+        height: clamp(340px, 48vw, 560px);
+      }
+    }
