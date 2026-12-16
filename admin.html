@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Safar Admin</title>
+  <link rel="stylesheet" href="admin.css"/>
+  <script src="firebase-config.js"></script>
+</head>
+<body>
+  <div id="login-view" class="login-wrap">
+    <div class="login-card">
+      <h1>Safar Admin</h1>
+      <p>Sign in with the admin username and password.</p>
+      <div id="login-config-warn" class="cfg-warn" hidden></div>
+      <form id="login-form">
+        <label>Username
+          <input id="login-username" type="text" autocomplete="username" required/>
+        </label>
+        <label>Password
+          <input id="login-password" type="password" autocomplete="current-password" required/>
+        </label>
+        <div id="login-status" class="status" role="alert"></div>
+        <button class="btn accent" type="submit">Sign in</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="app-view" class="admin-shell" hidden>
+    <header class="admin-top">
+      <div class="admin-brand">Safar Admin</div>
+      <div class="admin-top-actions">
+        <span class="admin-user" id="admin-user"></span>
+        <a class="btn secondary" href="index.html" target="_blank" rel="noopener">Open site</a>
+        <button class="btn secondary" type="button" id="logout-btn">Sign out</button>
+      </div>
+    </header>
+    <div class="admin-layout">
+      <nav class="admin-nav" id="admin-nav">
+        <button type="button" data-view="dashboard" class="active">Dashboard</button>
+        <button type="button" data-view="states">States</button>
+        <button type="button" data-view="cities">Cities</button>
+        <button type="button" data-view="categories">Categories</button>
+        <button type="button" data-view="places">Places</button>
+        <button type="button" data-view="seed">Seed / Import</button>
+      </nav>
+      <main class="admin-main">
+        <div id="global-status" class="status"></div>
+
+        <section class="panel view" id="view-dashboard">
+          <h1>Dashboard</h1>
+          <p class="panel-sub">Content counts from Firestore (or local seed until seeded).</p>
+          <div class="stats" id="dash-stats"></div>
+          <div id="dash-details" class="panel-sub"></div>
+        </section>
+
+        <section class="panel view" id="view-states" hidden>
+          <h1>States</h1>
+          <p class="panel-sub">Manage states shown in the destination picker.</p>
+          <div class="toolbar">
+            <button class="btn" type="button" data-create="states">Add state</button>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Name</th><th>Order</th><th>Id</th><th></th></tr></thead><tbody id="table-states"></tbody></table></div>
+        </section>
+
+        <section class="panel view" id="view-cities" hidden>
+          <h1>Cities</h1>
+          <p class="panel-sub">Cities linked to a state, with map and hero settings.</p>
+          <div class="toolbar">
+            <button class="btn" type="button" data-create="cities">Add city</button>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Name</th><th>State</th><th>Theme</th><th>Active</th><th></th></tr></thead><tbody id="table-cities"></tbody></table></div>
+        </section>
+
+        <section class="panel view" id="view-categories" hidden>
+          <h1>Categories</h1>
+          <p class="panel-sub">Food, Stay, Local Market, Must Visit, Temples, and more — per city.</p>
+          <div class="toolbar">
+            <label>Filter city
+              <select id="filter-category-city"><option value="">All cities</option></select>
+            </label>
+            <button class="btn" type="button" data-create="categories">Add category</button>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Title</th><th>Type</th><th>City</th><th>Order</th><th></th></tr></thead><tbody id="table-categories"></tbody></table></div>
+        </section>
+
+        <section class="panel view" id="view-places" hidden>
+          <h1>Places</h1>
+          <p class="panel-sub">Place cards inside each category. Upload photos to Firebase Storage.</p>
+          <div class="toolbar">
+            <label>City
+              <select id="filter-place-city"><option value="">All cities</option></select>
+            </label>
+            <label>Category
+              <select id="filter-place-category"><option value="">All categories</option></select>
+            </label>
+            <button class="btn" type="button" data-create="places">Add place</button>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Photo</th><th>Name</th><th>Category</th><th>City</th><th>Active</th><th></th></tr></thead><tbody id="table-places"></tbody></table></div>
+        </section>
+
+        <section class="panel view" id="view-seed" hidden>
+          <h1>Seed / Import</h1>
+          <p class="panel-sub">Load the bundled local JSON into Firestore so the live site and admin share the same content.</p>
+          <div class="cfg-warn">
+            This writes to Firestore. Use “Replace existing” only when you want to wipe current remote content first.
+          </div>
+          <div class="toolbar">
+            <button class="btn accent" type="button" id="seed-merge-btn">Seed from local JSON (merge)</button>
+            <button class="btn danger" type="button" id="seed-replace-btn">Replace existing + seed</button>
+            <button class="btn secondary" type="button" id="reload-btn">Reload from Firestore</button>
+          </div>
+          <pre id="seed-log" style="white-space:pre-wrap;font-size:12px;background:#f7fafc;padding:12px;border-radius:10px;border:1px solid #d9e2ec;"></pre>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="modal-root" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true">
+      <h2 id="modal-title">Edit</h2>
+      <form id="modal-form" class="form-grid"></form>
+      <div class="modal-actions">
+        <button class="btn secondary" type="button" id="modal-cancel">Cancel</button>
+        <button class="btn" type="submit" form="modal-form" id="modal-save">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="admin.js"></script>
+</body>
+</html>

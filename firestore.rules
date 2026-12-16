@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Public read for the traveller app.
+    // Writes are open for the demo admin panel (gated in UI by username/password safar/safar).
+    // Tighten these rules before a public production launch.
+    match /states/{id} {
+      allow read, write: if true;
+    }
+    match /cities/{id} {
+      allow read, write: if true;
+    }
+    match /categories/{id} {
+      allow read, write: if true;
+    }
+    match /places/{id} {
+      allow read, write: if true;
+    }
+    match /settings/{id} {
+      allow read, write: if true;
+    }
+  }
+}
