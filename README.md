@@ -1,7 +1,8 @@
 # Safar
 
 Safar is a static travel discovery website for exploring destinations, places,
-food, stays, itineraries, and local recommendations.
+food, stays, itineraries, and local recommendations. Content is loaded from
+`data/seed.json` (and from **Cloud Firestore** once Firebase is configured).
 
 ## Run locally
 
@@ -9,17 +10,43 @@ food, stays, itineraries, and local recommendations.
 python -m http.server 8080 --bind 127.0.0.1
 ```
 
-Open `http://127.0.0.1:8080/`.
+Open `http://127.0.0.1:8080/` for the traveller app.  
+Open `http://127.0.0.1:8080/admin.html` for the admin CMS.
+
+## Admin + Firebase
+
+See [FIREBASE_SETUP.md](FIREBASE_SETUP.md). Short version:
+
+1. Create a Firebase project (Firestore + Storage).
+2. Copy `firebase-config.example.js` → `firebase-config.js` and paste your web config.
+3. Deploy `firestore.rules` and `storage.rules`.
+4. Sign in at `admin.html` with username **`safar`** / password **`safar`**.
+5. Run **Seed from local JSON** once, then manage states, cities, categories, and places.
+
+Without Firebase config, the public site still runs from `data/seed.json`.
+
+### Numeric primary keys
+
+| Collection | Id sequence |
+|------------|-------------|
+| States | 1001, 1002, 1003… |
+| Cities | 5555, 5556, 5557… |
+| Categories | 7001, 7002, 7003… |
+| Places | 9001, 9002, 9003… |
+
+Ids are auto-assigned in admin (read-only). After changing the id scheme, use **Replace existing + seed** once.
 
 ## Project structure
 
-- `index.html` - Page markup and destination screens
-- `styles.css` - Responsive application styles
-- `app.js` - Navigation, filtering, search, planning, and local browser storage
+- `index.html` / `app.js` / `styles.css` - Traveller app
+- `admin.html` / `admin.js` / `admin.css` - Content admin panel
+- `js/` - Firebase init, content store, public boot + renderer
+- `data/seed.json` - Seeded states, cities, categories, places
+- `firebase-config.js` - Local Firebase web config (gitignored)
 
-The profile screen is a front-end preview: it keeps submitted profile details
-in the current browser session only. It does not send an OTP or authenticate
-the mobile number.
+Login uses name + mobile + a demo OTP (no SMS is sent). You can also enter
+**Explore mode** without signing in and browse the full app; sign in anytime
+from the city page or Profile. Signed-in details stay in this browser tab only.
 ## Image sources
 
 Travel photographs are stored locally under `assets/places/`. Place-specific

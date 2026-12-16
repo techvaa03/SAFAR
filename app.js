@@ -12,7 +12,7 @@
     if (btn && FEEDBACK_FORM_URL) btn.hidden = false;
   })();
 
-  const CITY_CONTEXT = {
+  let CITY_CONTEXT = {
     mussoorie: {
       label: 'Mussoorie',
       mapHighlights: 'Lal Tibba, Kempty Falls, Mall Road, temples and walking trails.',
@@ -32,6 +32,7 @@
       communityPlaceholder: 'e.g. When is a good time to visit Dashashwamedh Ghat?'
     }
   };
+  let CONTENT_MODE = false;
   const CITY_SCREEN_TEMPLATES = {
     'screen-home': String.raw`
 <div class="screen" id="screen-home">
@@ -1799,7 +1800,7 @@
     });
   }
 
-  const STATE_CITIES = {
+  let STATE_CITIES = {
     Uttarakhand: [
       { id: 'mussoorie', label: 'Mussoorie' },
       { id: 'chakrata', label: 'Chakrata' }
@@ -1808,7 +1809,17 @@
       { id: 'banaras', label: 'Varanasi (Banaras)' }
     ]
   };
-  let selectedCity = 'mussoorie';
+  let selectedCity = '5555';
+
+  function citySlug(cityId = selectedCity) {
+    return (CITY_CONTEXT[cityId] && CITY_CONTEXT[cityId].slug) || String(cityId);
+  }
+
+  function isMussoorieCity(cityId = selectedCity) {
+    const slug = citySlug(cityId).toLowerCase();
+    const label = ((CITY_CONTEXT[cityId] && CITY_CONTEXT[cityId].label) || '').toLowerCase();
+    return slug === 'mussoorie' || label === 'mussoorie' || cityId === 'mussoorie';
+  }
 
   function updateSharedCityContent() {
     const city = CITY_CONTEXT[selectedCity];
@@ -1981,7 +1992,10 @@
     selectCity(citySelect.value);
   }
 
-  const PROFILE_STORAGE_KEY = 'safar-profile-session-v1';
+  const PROFILE_STORAGE_KEY = 'safar-profile-session-v2';
+  const EXPLORE_STORAGE_KEY = 'safar-explore-mode-v1';
+  const OTP_TTL_MS = 5 * 60 * 1000;
+  let pendingOtpLogin = null;
 
   // Returns the logged-in traveller saved for this browser tab, or null when nobody is logged in.
   function getSessionProfile() {
@@ -1989,7 +2003,7 @@
       const saved = sessionStorage.getItem(PROFILE_STORAGE_KEY);
       const profile = saved ? JSON.parse(saved) : null;
       if (profile && typeof profile.name === 'string' && typeof profile.mobile === 'string' &&
-          typeof profile.email === 'string' && Number.isInteger(profile.age)) {
+          /^[6-9][0-9]{9}$/.test(profile.mobile)) {
         return profile;
       }
     } catch (error) {
@@ -1998,37 +2012,130 @@
     return null;
   }
 
+  function isExploreMode() {
+    try {
+      return sessionStorage.getItem(EXPLORE_STORAGE_KEY) === '1';
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function setExploreMode(enabled) {
+    try {
+      if (enabled) sessionStorage.setItem(EXPLORE_STORAGE_KEY, '1');
+      else sessionStorage.removeItem(EXPLORE_STORAGE_KEY);
+    } catch (error) {
+      console.error('Could not update explore mode.', error);
+    }
+  }
+
+  function canUseApp() {
+    return !!getSessionProfile() || isExploreMode();
+  }
+
   function getFirstName(profile) {
     return profile ? profile.name.trim().split(/\s+/)[0] : '';
   }
 
-  //  LOGIN (welcome page) 
-  function submitLogin(event) {
-    event.preventDefault();
+  function generateOtpCode() {
+    return String(Math.floor(100000 + Math.random() * 900000));
+  }
+
+  function maskMobile(mobile) {
+    return `******${mobile.slice(-4)}`;
+  }
+
+  function showLoginStep(step) {
+    const details = document.getElementById('wl-step-details');
+    const otpStep = document.getElementById('wl-step-otp');
+    const title = document.getElementById('wl-form-title');
+    const sub = document.getElementById('wl-panel-sub');
+    if (!details || !otpStep) return;
+
+    const showOtp = step === 'otp';
+    details.hidden = showOtp;
+    otpStep.hidden = !showOtp;
+    if (title) title.textContent = showOtp ? 'Verify OTP' : 'Start your journey';
+    if (sub) {
+      sub.textContent = showOtp
+        ? 'Enter the 6-digit code to finish signing in.'
+        : 'Sign in with your name and mobile, or explore as a guest.';
+    }
+  }
+
+  function clearLoginFormState() {
     const form = document.getElementById('wl-login-form');
-    const status = document.getElementById('wl-form-status');
-    const button = document.getElementById('wl-submit');
-    if (!form || !status || !button) {
-      console.error('The login form is not available.');
-      return;
+    if (form) {
+      form.reset();
+      form.querySelectorAll('[aria-invalid]').forEach(input => input.removeAttribute('aria-invalid'));
+    }
+    const phoneBox = document.querySelector('#wl-login-form .wl-phone');
+    if (phoneBox) phoneBox.dataset.invalid = 'false';
+    ['wl-form-status', 'wl-otp-status'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = '';
+    });
+    const demo = document.getElementById('wl-demo-otp');
+    if (demo) demo.hidden = true;
+    const demoCode = document.getElementById('wl-demo-otp-code');
+    if (demoCode) demoCode.textContent = '';
+    const sent = document.getElementById('wl-otp-sent');
+    if (sent) sent.textContent = '';
+    const submit = document.getElementById('wl-submit');
+    if (submit) {
+      submit.disabled = false;
+      submit.textContent = 'Send OTP';
+    }
+    const verify = document.getElementById('wl-verify');
+    if (verify) {
+      verify.disabled = false;
+      verify.textContent = 'Verify & continue';
+    }
+    pendingOtpLogin = null;
+    showLoginStep('details');
+  }
+
+  function issueOtp(name, mobile) {
+    const code = generateOtpCode();
+    pendingOtpLogin = {
+      name,
+      mobile,
+      code,
+      expiresAt: Date.now() + OTP_TTL_MS
+    };
+
+    const sent = document.getElementById('wl-otp-sent');
+    if (sent) sent.textContent = `OTP sent to +91 ${maskMobile(mobile)}`;
+
+    const demo = document.getElementById('wl-demo-otp');
+    const demoCode = document.getElementById('wl-demo-otp-code');
+    if (demo && demoCode) {
+      demoCode.textContent = code;
+      demo.hidden = false;
     }
 
+    const otpStatus = document.getElementById('wl-otp-status');
+    if (otpStatus) otpStatus.textContent = '';
+    const otpInput = document.getElementById('wl-otp');
+    if (otpInput) {
+      otpInput.value = '';
+      otpInput.removeAttribute('aria-invalid');
+    }
+    showLoginStep('otp');
+    if (otpInput) otpInput.focus();
+  }
+
+  function validateLoginDetails() {
     const nameInput = document.getElementById('wl-name');
     const mobileInput = document.getElementById('wl-mobile');
-    const ageInput = document.getElementById('wl-age');
-    const emailInput = document.getElementById('wl-email');
+    const status = document.getElementById('wl-form-status');
+    if (!nameInput || !mobileInput || !status) return null;
 
     const name = nameInput.value.trim().replace(/\s+/g, ' ');
     const mobile = mobileInput.value.trim();
-    const ageText = ageInput.value.trim();
-    const age = Number(ageText);
-    const email = emailInput.value.trim().toLowerCase();
-
     const checks = [
       { input: nameInput, ok: name.length >= 2, message: 'Enter your name so we can say hello.' },
-      { input: mobileInput, ok: /^[6-9][0-9]{9}$/.test(mobile), message: 'Enter a 10-digit mobile number that starts with 6, 7, 8 or 9.' },
-      { input: ageInput, ok: ageText !== '' && Number.isInteger(age) && age >= 1 && age <= 120, message: 'Enter your age as a number between 1 and 120.' },
-      { input: emailInput, ok: email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email), message: 'Enter a valid email, like you@example.com.' }
+      { input: mobileInput, ok: /^[6-9][0-9]{9}$/.test(mobile), message: 'Enter a 10-digit mobile number that starts with 6, 7, 8 or 9.' }
     ];
 
     checks.forEach(check => {
@@ -2042,12 +2149,83 @@
     if (firstProblem) {
       status.textContent = firstProblem.message;
       firstProblem.input.focus();
+      return null;
+    }
+
+    status.textContent = '';
+    return { name, mobile };
+  }
+
+  //  LOGIN (welcome page) — name + mobile, then OTP 
+  function submitLogin(event) {
+    event.preventDefault();
+    const otpStep = document.getElementById('wl-step-otp');
+    if (otpStep && !otpStep.hidden) {
+      verifyOtpLogin();
       return;
     }
 
-    const profile = { name, mobile, age, email };
+    const details = validateLoginDetails();
+    if (!details) return;
+
+    const button = document.getElementById('wl-submit');
+    if (button) {
+      button.disabled = true;
+      button.textContent = 'Sending OTP…';
+    }
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(() => {
+      issueOtp(details.name, details.mobile);
+      if (button) {
+        button.disabled = false;
+        button.textContent = 'Send OTP';
+      }
+    }, reduceMotion ? 0 : 450);
+  }
+
+  function verifyOtpLogin() {
+    const otpInput = document.getElementById('wl-otp');
+    const status = document.getElementById('wl-otp-status');
+    const button = document.getElementById('wl-verify');
+    if (!otpInput || !status) return;
+
+    if (!pendingOtpLogin) {
+      status.textContent = 'Request a new OTP to continue.';
+      showLoginStep('details');
+      return;
+    }
+
+    if (Date.now() > pendingOtpLogin.expiresAt) {
+      status.textContent = 'OTP expired. Tap Resend OTP for a new code.';
+      otpInput.setAttribute('aria-invalid', 'true');
+      return;
+    }
+
+    const otp = otpInput.value.trim();
+    if (!/^[0-9]{6}$/.test(otp)) {
+      status.textContent = 'Enter the 6-digit OTP.';
+      otpInput.setAttribute('aria-invalid', 'true');
+      otpInput.focus();
+      return;
+    }
+
+    if (otp !== pendingOtpLogin.code) {
+      status.textContent = 'Incorrect OTP. Check the demo code and try again.';
+      otpInput.setAttribute('aria-invalid', 'true');
+      otpInput.focus();
+      return;
+    }
+
+    otpInput.removeAttribute('aria-invalid');
+    const profile = {
+      name: pendingOtpLogin.name,
+      mobile: pendingOtpLogin.mobile,
+      verified: true
+    };
+
     try {
       sessionStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+      setExploreMode(false);
     } catch (error) {
       console.error('Could not save the session profile.', error);
       status.textContent = 'We could not save your details in this browser. Allow site storage and try again.';
@@ -2055,15 +2233,50 @@
     }
 
     status.textContent = '';
-    button.disabled = true;
-    button.textContent = `Welcome, ${getFirstName(profile)}!`;
+    if (button) {
+      button.disabled = true;
+      button.textContent = `Welcome, ${getFirstName(profile)}!`;
+    }
     const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     setTimeout(() => {
-      form.reset();
-      button.disabled = false;
-      button.textContent = 'Start exploring';
+      clearLoginFormState();
       goTo('city');
     }, reduceMotion ? 0 : 700);
+  }
+
+  function resendOtp() {
+    if (!pendingOtpLogin) {
+      showLoginStep('details');
+      return;
+    }
+    const status = document.getElementById('wl-otp-status');
+    issueOtp(pendingOtpLogin.name, pendingOtpLogin.mobile);
+    if (status) status.textContent = 'A new demo OTP is ready.';
+  }
+
+  function backToLoginDetails() {
+    pendingOtpLogin = null;
+    const otpStatus = document.getElementById('wl-otp-status');
+    if (otpStatus) otpStatus.textContent = '';
+    const demo = document.getElementById('wl-demo-otp');
+    if (demo) demo.hidden = true;
+    showLoginStep('details');
+    const nameInput = document.getElementById('wl-name');
+    if (nameInput) nameInput.focus();
+  }
+
+  function enterExploreMode() {
+    setExploreMode(true);
+    clearLoginFormState();
+    goTo('city');
+  }
+
+  function handleLandingAuth() {
+    if (getSessionProfile()) logOut();
+    else {
+      clearLoginFormState();
+      goTo('welcome');
+    }
   }
 
   function logOut() {
@@ -2072,54 +2285,87 @@
     } catch (error) {
       console.error('Could not clear the session profile.', error);
     }
-    const form = document.getElementById('wl-login-form');
-    if (form) {
-      form.reset();
-      form.querySelectorAll('[aria-invalid]').forEach(input => input.removeAttribute('aria-invalid'));
-    }
-    const phoneBox = document.querySelector('#wl-login-form .wl-phone');
-    if (phoneBox) phoneBox.dataset.invalid = 'false';
-    const status = document.getElementById('wl-form-status');
-    if (status) status.textContent = '';
+    setExploreMode(false);
+    clearLoginFormState();
     goTo('welcome');
   }
 
   //  CHOOSE-CITY PAGE + PROFILE PAGE (personalised from the logged-in profile) 
   function renderCityGreeting() {
-    const first = getFirstName(getSessionProfile());
+    const profile = getSessionProfile();
+    const first = getFirstName(profile);
     const heading = document.getElementById('landing-heading');
     const chip = document.getElementById('landing-user');
-    if (heading) heading.textContent = first ? `Where to next, ${first}?` : 'Where would you like to go?';
-    if (chip) chip.textContent = first ? `Hi, ${first}` : '';
+    const modeChip = document.getElementById('landing-mode-chip');
+    const authBtn = document.getElementById('landing-auth-btn');
+
+    if (heading) {
+      heading.textContent = first
+        ? `Where to next, ${first}?`
+        : 'Where would you like to go?';
+    }
+    if (chip) chip.textContent = first ? `Hi, ${first}` : (isExploreMode() ? 'Exploring as guest' : '');
+    if (modeChip) modeChip.hidden = !(!profile && isExploreMode());
+    if (authBtn) {
+      authBtn.textContent = profile ? 'Log out' : 'Log in';
+      authBtn.setAttribute('aria-label', profile ? 'Log out' : 'Log in');
+    }
   }
 
   function renderProfile() {
     const profile = getSessionProfile();
     const title = document.getElementById('profile-welcome-title');
+    const copy = document.getElementById('profile-welcome-copy');
+    const subtitle = document.getElementById('profile-subtitle');
     const details = document.getElementById('profile-welcome-details');
     const avatar = document.getElementById('profile-avatar');
-    if (!profile || !title || !details || !avatar) return;
+    const primaryBtn = document.getElementById('profile-primary-btn');
+    const authBtn = document.getElementById('profile-auth-btn');
+    if (!title || !details || !avatar || !primaryBtn || !authBtn) return;
 
-    const first = getFirstName(profile);
-    title.textContent = `Hi, ${first}`;
-    avatar.textContent = first.charAt(0).toUpperCase();
-    const lines = [
-      profile.name,
-      profile.email,
-      `Mobile ending in ${profile.mobile.slice(-2)}`,
-      `Age ${profile.age}`
-    ].map(text => {
-      const line = document.createElement('div');
-      line.textContent = text;
-      return line;
-    });
-    details.replaceChildren(...lines);
+    if (profile) {
+      const first = getFirstName(profile);
+      title.textContent = `Hi, ${first}`;
+      if (copy) copy.textContent = 'Your mobile is verified for this browser tab. Ready for your next trip?';
+      if (subtitle) subtitle.textContent = 'Signed-in details stay in this browser tab only.';
+      avatar.textContent = first.charAt(0).toUpperCase();
+      const lines = [
+        profile.name,
+        `+91 ${profile.mobile}`,
+        'Mobile verified with OTP'
+      ].map(text => {
+        const line = document.createElement('div');
+        line.textContent = text;
+        return line;
+      });
+      details.replaceChildren(...lines);
+      primaryBtn.textContent = 'Choose another city';
+      primaryBtn.onclick = () => goTo('city');
+      authBtn.textContent = 'Log out';
+      authBtn.onclick = () => logOut();
+      authBtn.hidden = false;
+      return;
+    }
+
+    title.textContent = 'Exploring as a guest';
+    if (copy) copy.textContent = 'You can browse cities and plans without an account. Sign in with OTP anytime to personalise Safar.';
+    if (subtitle) subtitle.textContent = 'Explore mode is on — login is optional.';
+    avatar.textContent = 'E';
+    details.replaceChildren();
+    primaryBtn.textContent = 'Log in with OTP';
+    primaryBtn.onclick = () => {
+      clearLoginFormState();
+      goTo('welcome');
+    };
+    authBtn.textContent = 'Keep exploring';
+    authBtn.onclick = () => goTo('city');
+    authBtn.hidden = false;
   }
 
   //  NAVIGATION 
   function goTo(screen) {
-    // Everything except the welcome page needs a logged-in traveller.
-    if (screen !== 'welcome' && !getSessionProfile()) screen = 'welcome';
+    // Welcome is always allowed. Other screens need login or Explore mode.
+    if (screen !== 'welcome' && !canUseApp()) screen = 'welcome';
     const target = document.getElementById('screen-' + screen);
     if (!target) return;
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -2135,12 +2381,21 @@
   function updateNav(screen) {
     const map = {
       home:'explore', temples:'explore', selfie:'explore', hidden:'explore', treks:'explore', market:'explore', food:'explore', stay:'explore',
-      plan:'plan', community:'community', map:'map', profile:'profile', city:'explore',
+      plan:'plan', community:'community', map:'map', profile:'profile', city:'explore', welcome:'explore',
       'chakrata-home':'explore', 'chakrata-temples':'explore', 'chakrata-treks':'explore', 'chakrata-selfie':'explore', 'chakrata-food':'explore', 'chakrata-stay':'explore', 'chakrata-hidden':'explore', 'chakrata-market':'explore',
       'chakrata-visit':'explore', 'mussoorie-visit':'explore',
-      'banaras-home':'explore', 'banaras-visit':'explore', 'banaras-ghats':'explore', 'banaras-temples':'explore', 'banaras-walks':'explore', 'banaras-food':'explore', 'banaras-market':'explore', 'banaras-stay':'explore', 'banaras-treks':'explore', 'banaras-hidden':'explore'
+      'banaras-home':'explore', 'banaras-visit':'explore', 'banaras-ghats':'explore', 'banaras-temples':'explore', 'banaras-walks':'explore', 'banaras-food':'explore', 'banaras-market':'explore', 'banaras-stay':'explore', 'banaras-treks':'explore', 'banaras-hidden':'explore', 'banaras-selfie':'explore'
     };
-    const active = map[screen] || 'explore';
+    let active = map[screen];
+    if (!active) {
+      if (/-home$/.test(screen) || Object.prototype.hasOwnProperty.call(CITY_CONTEXT, String(screen).split('-')[0])) {
+        active = ['plan', 'map', 'community', 'profile', 'welcome', 'city'].includes(screen) ? screen : 'explore';
+      }
+      if (!active && (screen.includes('-') || Object.keys(CITY_CONTEXT).some(id => screen === id || screen.startsWith(id + '-')))) {
+        active = 'explore';
+      }
+      active = active || 'explore';
+    }
     document.querySelectorAll('.nav-item').forEach(n => {
       n.classList.remove('active');
       n.querySelector('.nav-label').style.color = '';
@@ -2181,18 +2436,21 @@
     return true;
   }
 
+  function cityHomeRoute(city) {
+    if (CONTENT_MODE || document.getElementById(`screen-${city}-home`)) return `${city}-home`;
+    if (city === 'chakrata') return 'chakrata-home';
+    if (city === 'banaras') return 'banaras-home';
+    return 'home';
+  }
+
   function goToSelectedCity() {
-    goTo(selectedCity === 'chakrata' ? 'chakrata-home'
-      : selectedCity === 'banaras' ? 'banaras-home'
-        : 'home');
+    goTo(cityHomeRoute(selectedCity));
   }
 
   function selectCity(city) {
     if (!setSelectedCity(city)) return;
     resetPlan();
-    if (city === 'chakrata') goTo('chakrata-home');
-    else if (city === 'banaras') goTo('banaras-home');
-    else goTo('home');
+    goTo(cityHomeRoute(city));
   }
 
   const BANARAS_GHATS = [
@@ -2662,6 +2920,15 @@
     banaras: BANARAS_CATEGORIES.map(category => `screen-banaras-${category.id}`)
   };
 
+  function homeSearchScreensFor(city) {
+    if (CONTENT_MODE) {
+      return Array.from(document.querySelectorAll(`[id^="screen-${city}-"]`))
+        .map(screen => screen.id)
+        .filter(id => id !== `screen-${city}-home`);
+    }
+    return HOME_SEARCH_SCREEN_IDS[city] || [];
+  }
+
   function searchHome(input, city) {
     const wrapper = input.closest('.search-wrapper');
     const results = wrapper && wrapper.querySelector('.home-search-results');
@@ -2675,7 +2942,7 @@
     }
 
     const matches = [];
-    (HOME_SEARCH_SCREEN_IDS[city] || []).forEach(screenId => {
+    homeSearchScreensFor(city).forEach(screenId => {
       const screen = document.getElementById(screenId);
       if (!screen) return;
       const breadcrumb = screen.querySelector('.breadcrumb');
@@ -2810,12 +3077,12 @@
   // 
   let selectedDays = 0, selectedStyle = '';
   let activeItineraryDays = [];
-  const PLAN_CITY_LABELS = {
+  let PLAN_CITY_LABELS = {
     mussoorie: 'Mussoorie',
     chakrata: 'Chakrata',
     banaras: 'Banaras'
   };
-  const PLAN_CATEGORY_ORDER = {
+  let PLAN_CATEGORY_ORDER = {
     chakrata: {
       adventure: ['treks', 'selfie', 'hidden', 'temples'],
       family: ['selfie', 'food', 'temples', 'hidden', 'market'],
@@ -2946,16 +3213,13 @@
   };
 
   function collectCityPlanStops() {
-    const categoryIds = PLAN_CATEGORY_ORDER[selectedCity][selectedStyle];
+    const categoryIds = (PLAN_CATEGORY_ORDER[selectedCity] || PLAN_CATEGORY_ORDER.banaras || {})[selectedStyle] || ['visit', 'food', 'temples'];
     const stops = [];
     const seen = new Set();
     const categories = [];
     const addStop = (source, categoryTitle) => {
       const title = source.name;
-      const key = title.trim().toLowerCase()
-        .replace(/\b(trek|walk)\b/g, ' ')
-        .replace(/[a-z0-9]+/g, ' ')
-        .trim();
+      const key = title.trim().toLowerCase();
       if (seen.has(key)) return;
       seen.add(key);
       stops.push({
@@ -2973,30 +3237,35 @@
       });
     };
 
-    if (selectedCity === 'banaras') {
+    const scrapeScreen = (screenId, categoryId) => {
+      const screen = document.getElementById(screenId);
+      if (!screen) return;
+      const title = screen.querySelector('.list-header-title')?.textContent.trim() || categoryId;
+      const items = [];
+      screen.querySelectorAll('.temple-card, .featured-card, .selfie-card').forEach(card => {
+        const name = card.querySelector('.card-name2, .sc-name, .feat-name, .card-name')?.textContent.trim()
+          || card.getAttribute('data-name');
+        if (!name) return;
+        items.push({
+          name,
+          icon: card.querySelector('.card-emoji-box, .sc-emoji, .feat-emoji, .card-img')?.textContent.trim(),
+          type: card.querySelector('.card-type, .sc-tag, .card-tag')?.textContent.trim(),
+          rating: card.querySelector('.stars, .sc-stars, .feat-rating, .card-rating, .verified-badge')?.textContent.trim(),
+          desc: card.querySelector('.card-desc2, .sc-desc, .feat-desc')?.textContent.trim()
+        });
+      });
+      categories.push({ title, items });
+    };
+
+    if (CONTENT_MODE) {
+      categoryIds.forEach(categoryId => scrapeScreen(`screen-${selectedCity}-${categoryId}`, categoryId));
+    } else if (selectedCity === 'banaras') {
       categoryIds.forEach(categoryId => {
         const category = BANARAS_CATEGORIES.find(item => item.id === categoryId);
         if (category) categories.push({ title: category.title, items: category.items });
       });
     } else {
-      categoryIds.forEach(categoryId => {
-        const screen = document.getElementById(`screen-chakrata-${categoryId}`);
-        if (!screen) return;
-        const title = screen.querySelector('.list-header-title')?.textContent.trim() || categoryId;
-        const items = [];
-        screen.querySelectorAll('.temple-card, .featured-card, .selfie-card').forEach(card => {
-          const name = card.querySelector('.card-name2, .sc-name, .feat-name, .card-name')?.textContent.trim();
-          if (!name) return;
-          items.push({
-            name,
-            icon: card.querySelector('.card-emoji-box, .sc-emoji, .feat-emoji, .card-img')?.textContent.trim(),
-            type: card.querySelector('.card-type, .sc-tag, .card-tag')?.textContent.trim(),
-            rating: card.querySelector('.stars, .sc-stars, .feat-rating, .card-rating')?.textContent.trim(),
-            desc: card.querySelector('.card-desc2, .sc-desc, .feat-desc')?.textContent.trim()
-          });
-        });
-        categories.push({ title, items });
-      });
+      categoryIds.forEach(categoryId => scrapeScreen(`screen-chakrata-${categoryId}`, categoryId));
     }
 
     for (let itemIndex = 0; categories.some(category => itemIndex < category.items.length); itemIndex++) {
@@ -3039,7 +3308,7 @@
       <div class="plan-chip plan-chip-blue">${selectedDays} Day${selectedDays > 1 ? 's' : ''}</div>
       <div class="plan-chip plan-chip-green">${totalStops} Stops</div>
       <div class="plan-chip plan-chip-orange">${PLAN_STYLE_LABELS[selectedStyle]}</div>
-      <div class="plan-chip plan-chip-purple">${selectedCity === 'mussoorie' ? 'Nearby Gems Included' : 'City Highlights'}</div>
+      <div class="plan-chip plan-chip-purple">${isMussoorieCity() ? 'Nearby Gems Included' : 'City Highlights'}</div>
     `;
   }
 
@@ -3133,11 +3402,11 @@
     window.scrollTo(0, 0);
 
     document.getElementById('plan-title').textContent = `Your ${selectedDays}-Day ${PLAN_CITY_LABELS[selectedCity]} Plan`;
-    document.getElementById('plan-sub').textContent = selectedCity === 'mussoorie'
+    document.getElementById('plan-sub').textContent = isMussoorieCity()
       ? `${PLAN_STYLE_LABELS[selectedStyle]} style · Top-rated spots · Nearby hidden gems`
       : `${PLAN_STYLE_LABELS[selectedStyle]} style · Curated ${PLAN_CITY_LABELS[selectedCity]} places`;
 
-    const days = selectedCity === 'mussoorie'
+    const days = isMussoorieCity()
       ? [
           { label: 'Day 1', stops: ITINERARY_DATA.day1[selectedStyle] },
           ...(selectedDays >= 2 ? [{ label: 'Day 2', stops: day2Base[selectedStyle] }] : []),
@@ -3484,10 +3753,32 @@
     document.querySelector('.notif-btn').focus();
   });
 
-  renderCityScreenTemplates();
-  renderBanarasScreens();
-  renderMustVisitScreens();
+  window.startSafarApp = function startSafarApp(bundle) {
+    CONTENT_MODE = false;
+    const applied = window.SAFAR_APPLIED;
+    if (applied && applied.contentMode) {
+      CITY_CONTEXT = applied.CITY_CONTEXT;
+      STATE_CITIES = applied.STATE_CITIES;
+      PLAN_CITY_LABELS = { ...PLAN_CITY_LABELS, ...applied.PLAN_CITY_LABELS };
+      PLAN_CATEGORY_ORDER = { ...PLAN_CATEGORY_ORDER, ...applied.PLAN_CATEGORY_ORDER };
+      CONTENT_MODE = true;
+      if (!selectedCity || !CITY_CONTEXT[selectedCity]) {
+        selectedCity = Object.keys(CITY_CONTEXT)[0] || '5555';
+      }
+      finishSafarBoot(true);
+      return;
+    }
+    bootLegacyCityScreens();
+    finishSafarBoot(false);
+  };
 
+  function bootLegacyCityScreens() {
+    renderCityScreenTemplates();
+    renderBanarasScreens();
+    renderMustVisitScreens();
+  }
+
+  function finishSafarBoot(fromContent) {
   document.querySelectorAll('.temple-card, .selfie-card, .stay-card, .featured-card').forEach(card => {
     if (card.closest('#food-cards, #ck-food-cards, #banaras-food-cards')) return;
     const actions = card.querySelector('.card-actions, .sc-actions, .feat-actions');
@@ -3820,12 +4111,15 @@
     });
   }
 
-  document.querySelectorAll('#food-cards .temple-card, #ck-food-cards .temple-card, #banaras-food-cards .temple-card').forEach(card => {
-    const list = card.closest('#food-cards, #ck-food-cards, #banaras-food-cards');
+  document.querySelectorAll('[id$="-food-cards"] .temple-card, #food-cards .temple-card, #ck-food-cards .temple-card, #banaras-food-cards .temple-card').forEach(card => {
+    const list = card.closest('[id$="-food-cards"], #food-cards, #ck-food-cards, #banaras-food-cards');
     const name = card.querySelector('.card-name2');
     if (!list || !name) return;
 
-    const city = list.id === 'ck-food-cards' ? 'chakrata' : list.id === 'banaras-food-cards' ? 'banaras' : 'mussoorie';
+    const city = list.id === 'ck-food-cards' ? 'chakrata'
+      : list.id === 'banaras-food-cards' ? 'banaras'
+      : list.id === 'food-cards' ? 'mussoorie'
+      : list.id.replace(/-food-cards$/, '');
     const foodId = name.textContent.trim().toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '') || 'place';
@@ -3862,8 +4156,32 @@
 
   });
 
-  applyPlacePhotos();
-  restoreInterfaceSymbols();
+  if (!fromContent) {
+    applyPlacePhotos();
+    restoreInterfaceSymbols();
+  }
 
-  //  FIRST SCREEN: login, then choose a city, then explore 
-  goTo(getSessionProfile() ? 'city' : 'welcome');
+  const planSelect = document.getElementById('plan-city-select');
+  if (planSelect && CONTENT_MODE) {
+    planSelect.innerHTML = Object.keys(CITY_CONTEXT).map(id =>
+      `<option value="${id}">${CITY_CONTEXT[id].label}</option>`
+    ).join('');
+    planSelect.value = selectedCity;
+  }
+
+  const landingState = document.getElementById('landing-state-select');
+  if (landingState && CONTENT_MODE) {
+    const current = landingState.value;
+    landingState.innerHTML = '<option value="">Select a state</option>' +
+      Object.keys(STATE_CITIES).map(name => `<option value="${name}">${name}</option>`).join('');
+    if (current && STATE_CITIES[current]) landingState.value = current;
+  }
+
+  //  FIRST SCREEN: resume login or explore mode, otherwise welcome 
+  goTo(canUseApp() ? 'city' : 'welcome');
+  }
+
+  // Auto-boot only when loaded without the public content module (legacy fallback)
+  if (!window.SAFAR_CONTENT && !window.SAFAR_APPLIED) {
+    window.startSafarApp(null);
+  }

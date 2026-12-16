@@ -150,7 +150,7 @@
     <div class="travel-page-header-content">
       <div class="travel-page-eyebrow">YOUR SAFAR ACCOUNT</div>
       <h1 class="travel-page-title">Your profile</h1>
-      <p class="travel-page-subtitle">The details you entered, kept in this browser tab only.</p>
+      <p class="travel-page-subtitle" id="profile-subtitle">Sign in to save your details in this browser tab, or keep exploring as a guest.</p>
     </div>
   </header>
   <div class="travel-page-content profile-content">
@@ -158,10 +158,10 @@
       <div class="profile-avatar" id="profile-avatar" aria-hidden="true">S</div>
       <div class="profile-welcome-view" id="profile-welcome-view">
         <h2 id="profile-welcome-title">Hi, traveller</h2>
-        <p>Ready for your next trip? Pick a destination and keep exploring.</p>
+        <p id="profile-welcome-copy">Ready for your next trip? Pick a destination and keep exploring.</p>
         <div class="profile-welcome-details" id="profile-welcome-details"></div>
-        <button type="button" class="profile-submit" onclick="goTo('city')">Choose another city</button>
-        <button type="button" class="profile-signout" onclick="logOut()">Log out</button>
+        <button type="button" class="profile-submit" id="profile-primary-btn" onclick="goTo('city')">Choose another city</button>
+        <button type="button" class="profile-signout" id="profile-auth-btn" onclick="logOut()">Log out</button>
       </div>
     </section>
   </div>
@@ -232,33 +232,48 @@
 
       <section class="wl-panel" aria-labelledby="wl-form-title">
         <h2 id="wl-form-title">Start your journey</h2>
-        <p class="wl-panel-sub">Tell us who&rsquo;s travelling. It takes 20 seconds.</p>
+        <p class="wl-panel-sub" id="wl-panel-sub">Sign in with your name and mobile, or explore as a guest.</p>
         <form class="wl-form" id="wl-login-form" onsubmit="submitLogin(event)" novalidate>
-          <div class="wl-field">
-            <label for="wl-name">Your name</label>
-            <input id="wl-name" name="name" type="text" autocomplete="name" maxlength="80" placeholder="e.g. Aanya Sharma">
-          </div>
-          <div class="wl-field">
-            <label for="wl-mobile">Mobile number</label>
-            <div class="wl-phone">
-              <span aria-hidden="true">+91</span>
-              <input id="wl-mobile" name="mobile" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10-digit number">
-            </div>
-          </div>
-          <div class="wl-row">
+          <div id="wl-step-details">
             <div class="wl-field">
-              <label for="wl-age">Age</label>
-              <input id="wl-age" name="age" type="number" inputmode="numeric" min="1" max="120" placeholder="e.g. 25">
+              <label for="wl-name">Your name</label>
+              <input id="wl-name" name="name" type="text" autocomplete="name" maxlength="80" placeholder="e.g. Aanya Sharma">
             </div>
             <div class="wl-field">
-              <label for="wl-email">Email</label>
-              <input id="wl-email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com">
+              <label for="wl-mobile">Mobile number</label>
+              <div class="wl-phone">
+                <span aria-hidden="true">+91</span>
+                <input id="wl-mobile" name="mobile" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10-digit number">
+              </div>
+            </div>
+            <p class="wl-status" id="wl-form-status" role="alert"></p>
+            <button class="wl-submit" id="wl-submit" type="submit">Send OTP</button>
+          </div>
+
+          <div id="wl-step-otp" hidden>
+            <p class="wl-otp-sent" id="wl-otp-sent" aria-live="polite"></p>
+            <div class="wl-demo-otp" id="wl-demo-otp" hidden>
+              <span class="wl-demo-otp-label">Demo OTP</span>
+              <strong id="wl-demo-otp-code"></strong>
+              <span class="wl-demo-otp-hint">No SMS in this preview — use the code above.</span>
+            </div>
+            <div class="wl-field">
+              <label for="wl-otp">Enter 6-digit OTP</label>
+              <input id="wl-otp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-describedby="wl-otp-hint">
+              <p class="wl-otp-hint" id="wl-otp-hint">OTP is valid for 5 minutes.</p>
+            </div>
+            <p class="wl-status" id="wl-otp-status" role="alert"></p>
+            <button class="wl-submit" id="wl-verify" type="submit">Verify &amp; continue</button>
+            <div class="wl-otp-actions">
+              <button type="button" class="wl-link-btn" id="wl-resend" onclick="resendOtp()">Resend OTP</button>
+              <button type="button" class="wl-link-btn" onclick="backToLoginDetails()">Change number</button>
             </div>
           </div>
-          <p class="wl-status" id="wl-form-status" role="alert"></p>
-          <button class="wl-submit" id="wl-submit" type="submit">Start exploring</button>
         </form>
-        <p class="wl-note">Preview build: no OTP is sent. Your details stay in this browser tab and aren&rsquo;t sent to a server.</p>
+
+        <div class="wl-divider" aria-hidden="true"><span>or</span></div>
+        <button type="button" class="wl-explore" id="wl-explore" onclick="enterExploreMode()">Continue in Explore mode</button>
+        <p class="wl-note">Explore mode lets you browse without signing in. Login uses a demo OTP in this preview — nothing is sent to a server.</p>
       </section>
 
       <ul class="wl-features">
@@ -296,7 +311,8 @@
           </div>
         </div>
         <span class="landing-user" id="landing-user"></span>
-        <button class="landing-login-btn landing-logout-btn" type="button" onclick="logOut()">Log out</button>
+        <span class="landing-mode-chip" id="landing-mode-chip" hidden>Explore mode</span>
+        <button class="landing-login-btn landing-logout-btn" id="landing-auth-btn" type="button" onclick="handleLandingAuth()">Log out</button>
       </div>
     </header>
 
@@ -370,6 +386,7 @@
   <div class="nav-item" id="nav-profile" onclick="goTo('profile')"><span class="nav-icon"></span><span class="nav-label">Profile</span></div>
 </nav>
 
-  <script src="app.js"></script>
+  <script src="firebase-config.js"></script>
+  <script type="module" src="js/public-boot.js"></script>
 </body>
 </html>
