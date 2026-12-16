@@ -1983,114 +1983,150 @@
 
   const PROFILE_STORAGE_KEY = 'safar-profile-session-v1';
 
-  function showProfileWelcome(profile) {
-    const formView = document.getElementById('profile-form-view');
-    const welcomeView = document.getElementById('profile-welcome-view');
-    const welcomeTitle = document.getElementById('profile-welcome-title');
-    const details = document.getElementById('profile-welcome-details');
-    if (!formView || !welcomeView || !welcomeTitle || !details) {
-      console.error('The profile welcome view is not available.');
-      return;
-    }
-
-    formView.hidden = true;
-    welcomeView.hidden = false;
-    welcomeTitle.textContent = `Welcome, ${profile.name.split(/\s+/)[0]}`;
-    details.textContent = `Age ${profile.age} · Mobile ending in ${profile.mobile.slice(-2)}`;
-  }
-
-  function renderProfile() {
-    const formView = document.getElementById('profile-form-view');
-    const welcomeView = document.getElementById('profile-welcome-view');
-    const status = document.getElementById('profile-form-status');
-    if (!formView || !welcomeView) {
-      console.error('The profile screen is not available.');
-      return;
-    }
-    if (status) status.textContent = '';
-
-    let savedProfile;
+  // Returns the logged-in traveller saved for this browser tab, or null when nobody is logged in.
+  function getSessionProfile() {
     try {
       const saved = sessionStorage.getItem(PROFILE_STORAGE_KEY);
-      savedProfile = saved ? JSON.parse(saved) : null;
+      const profile = saved ? JSON.parse(saved) : null;
+      if (profile && typeof profile.name === 'string' && typeof profile.mobile === 'string' &&
+          typeof profile.email === 'string' && Number.isInteger(profile.age)) {
+        return profile;
+      }
     } catch (error) {
       console.error('Could not read the session profile.', error);
-      formView.hidden = false;
-      welcomeView.hidden = true;
-      if (status) status.textContent = 'Your saved profile could not be read. You can enter your details again.';
-      return;
     }
-
-    if (savedProfile && typeof savedProfile.name === 'string' &&
-        typeof savedProfile.mobile === 'string' && Number.isInteger(savedProfile.age)) {
-      showProfileWelcome(savedProfile);
-    } else {
-      formView.hidden = false;
-      welcomeView.hidden = true;
-    }
+    return null;
   }
 
-  function submitProfile(event) {
+  function getFirstName(profile) {
+    return profile ? profile.name.trim().split(/\s+/)[0] : '';
+  }
+
+  //  LOGIN (welcome page) 
+  function submitLogin(event) {
     event.preventDefault();
-    const form = document.getElementById('profile-form');
-    const status = document.getElementById('profile-form-status');
-    if (!form || !status) {
-      console.error('The profile form is not available.');
+    const form = document.getElementById('wl-login-form');
+    const status = document.getElementById('wl-form-status');
+    const button = document.getElementById('wl-submit');
+    if (!form || !status || !button) {
+      console.error('The login form is not available.');
       return;
     }
 
-    const nameInput = document.getElementById('profile-name');
-    const mobileInput = document.getElementById('profile-mobile');
-    const ageInput = document.getElementById('profile-age');
-    const emailInput = document.getElementById('profile-email');
-    const name = nameInput.value.trim();
-    if (name.length < 2) {
-      nameInput.setCustomValidity('Enter your full name.');
-      nameInput.reportValidity();
-      nameInput.setCustomValidity('');
+    const nameInput = document.getElementById('wl-name');
+    const mobileInput = document.getElementById('wl-mobile');
+    const ageInput = document.getElementById('wl-age');
+    const emailInput = document.getElementById('wl-email');
+
+    const name = nameInput.value.trim().replace(/\s+/g, ' ');
+    const mobile = mobileInput.value.trim();
+    const ageText = ageInput.value.trim();
+    const age = Number(ageText);
+    const email = emailInput.value.trim().toLowerCase();
+
+    const checks = [
+      { input: nameInput, ok: name.length >= 2, message: 'Enter your name so we can say hello.' },
+      { input: mobileInput, ok: /^[6-9][0-9]{9}$/.test(mobile), message: 'Enter a 10-digit mobile number that starts with 6, 7, 8 or 9.' },
+      { input: ageInput, ok: ageText !== '' && Number.isInteger(age) && age >= 1 && age <= 120, message: 'Enter your age as a number between 1 and 120.' },
+      { input: emailInput, ok: email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email), message: 'Enter a valid email, like you@example.com.' }
+    ];
+
+    checks.forEach(check => {
+      if (check.ok) check.input.removeAttribute('aria-invalid');
+      else check.input.setAttribute('aria-invalid', 'true');
+    });
+    const phoneBox = mobileInput.closest('.wl-phone');
+    if (phoneBox) phoneBox.dataset.invalid = checks[1].ok ? 'false' : 'true';
+
+    const firstProblem = checks.find(check => !check.ok);
+    if (firstProblem) {
+      status.textContent = firstProblem.message;
+      firstProblem.input.focus();
       return;
     }
 
-    const profile = {
-      name,
-      mobile: mobileInput.value.trim(),
-      age: Number(ageInput.value),
-      email: emailInput.value.trim().toLowerCase()
-    };
-
+    const profile = { name, mobile, age, email };
     try {
       sessionStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
     } catch (error) {
       console.error('Could not save the session profile.', error);
-      status.textContent = 'Your profile could not be saved in this browser session. Check browser storage and try again.';
+      status.textContent = 'We could not save your details in this browser. Allow site storage and try again.';
       return;
     }
+
     status.textContent = '';
-    showProfileWelcome(profile);
+    button.disabled = true;
+    button.textContent = `Welcome, ${getFirstName(profile)}!`;
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(() => {
+      form.reset();
+      button.disabled = false;
+      button.textContent = 'Start exploring';
+      goTo('city');
+    }, reduceMotion ? 0 : 700);
   }
 
-  function clearProfile() {
-    const status = document.getElementById('profile-form-status');
+  function logOut() {
     try {
       sessionStorage.removeItem(PROFILE_STORAGE_KEY);
     } catch (error) {
       console.error('Could not clear the session profile.', error);
-      if (status) status.textContent = 'Your profile could not be cleared. Check browser storage and try again.';
-      return;
     }
-    const form = document.getElementById('profile-form');
-    if (form) form.reset();
-    renderProfile();
+    const form = document.getElementById('wl-login-form');
+    if (form) {
+      form.reset();
+      form.querySelectorAll('[aria-invalid]').forEach(input => input.removeAttribute('aria-invalid'));
+    }
+    const phoneBox = document.querySelector('#wl-login-form .wl-phone');
+    if (phoneBox) phoneBox.dataset.invalid = 'false';
+    const status = document.getElementById('wl-form-status');
+    if (status) status.textContent = '';
+    goTo('welcome');
+  }
+
+  //  CHOOSE-CITY PAGE + PROFILE PAGE (personalised from the logged-in profile) 
+  function renderCityGreeting() {
+    const first = getFirstName(getSessionProfile());
+    const heading = document.getElementById('landing-heading');
+    const chip = document.getElementById('landing-user');
+    if (heading) heading.textContent = first ? `Where to next, ${first}?` : 'Where would you like to go?';
+    if (chip) chip.textContent = first ? `Hi, ${first}` : '';
+  }
+
+  function renderProfile() {
+    const profile = getSessionProfile();
+    const title = document.getElementById('profile-welcome-title');
+    const details = document.getElementById('profile-welcome-details');
+    const avatar = document.getElementById('profile-avatar');
+    if (!profile || !title || !details || !avatar) return;
+
+    const first = getFirstName(profile);
+    title.textContent = `Hi, ${first}`;
+    avatar.textContent = first.charAt(0).toUpperCase();
+    const lines = [
+      profile.name,
+      profile.email,
+      `Mobile ending in ${profile.mobile.slice(-2)}`,
+      `Age ${profile.age}`
+    ].map(text => {
+      const line = document.createElement('div');
+      line.textContent = text;
+      return line;
+    });
+    details.replaceChildren(...lines);
   }
 
   //  NAVIGATION 
   function goTo(screen) {
+    // Everything except the welcome page needs a logged-in traveller.
+    if (screen !== 'welcome' && !getSessionProfile()) screen = 'welcome';
     const target = document.getElementById('screen-' + screen);
     if (!target) return;
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     target.classList.add('active');
     if (screen === 'map' || screen === 'community') updateSharedCityContent();
     if (screen === 'profile') renderProfile();
+    if (screen === 'city') renderCityGreeting();
     document.title = 'Safar';
     window.scrollTo(0,0);
     updateNav(screen);
@@ -3828,3 +3864,6 @@
 
   applyPlacePhotos();
   restoreInterfaceSymbols();
+
+  //  FIRST SCREEN: login, then choose a city, then explore 
+  goTo(getSessionProfile() ? 'city' : 'welcome');

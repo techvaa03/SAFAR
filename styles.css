@@ -10,9 +10,11 @@
     /* ── SCREEN SYSTEM ── */
     .screen { display: none; min-height: 100vh; }
     .screen.active { display: block; }
-    .screen:not(#screen-city) { max-width: 420px; margin-inline: auto; }
+    .screen:not(#screen-city):not(#screen-welcome) { max-width: 420px; margin-inline: auto; }
     #screen-city.active ~ .bottom-nav,
-    #screen-city.active ~ .feedback-btn { display: none; }
+    #screen-city.active ~ .feedback-btn,
+    #screen-welcome.active ~ .bottom-nav,
+    #screen-welcome.active ~ .feedback-btn { display: none; }
 
     /* ── BOTTOM NAV ── */
     .bottom-nav {
@@ -1615,3 +1617,207 @@
       .community-form-card textarea,
       .community-form-card form > button { transition: none; }
     }
+
+
+    /* ══════════════════════════════════
+       WELCOME / LOGIN (first screen)
+    ══════════════════════════════════ */
+    #screen-welcome {
+      --wl-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+      width: 100%;
+      max-width: none;
+      background: #0b1430;
+      color: #fff;
+    }
+    .wl-shell {
+      position: relative;
+      isolation: isolate;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 22px clamp(18px, 4vw, 56px) clamp(170px, 30vh, 300px);
+      background:
+        radial-gradient(ellipse 62% 340px at 50% calc(100% - 200px), rgba(246, 170, 80, 0.38), rgba(246, 170, 80, 0) 72%),
+        linear-gradient(180deg, #0b1430 0%, #15305a 52%, #245070 100%);
+    }
+    .wl-scene {
+      position: absolute;
+      z-index: -1;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: clamp(220px, 38vh, 400px);
+      pointer-events: none;
+    }
+    .wl-sun { animation: wl-sunrise 2.2s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+    @keyframes wl-sunrise {
+      from { transform: translateY(90px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .wl-top {
+      width: 100%;
+      max-width: 1080px;
+      margin-inline: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .wl-brand-mark { width: 30px; height: 30px; }
+    .wl-brand-name {
+      font-family: var(--wl-serif);
+      font-size: 25px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .wl-grid {
+      width: 100%;
+      max-width: 1080px;
+      margin: clamp(28px, 7vh, 72px) auto 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+      grid-template-areas: "intro form" "features form";
+      grid-template-rows: auto 1fr;
+      gap: 30px clamp(32px, 6vw, 80px);
+      align-items: start;
+    }
+    .wl-intro { grid-area: intro; }
+    .wl-intro h1 {
+      max-width: 11em;
+      font-family: var(--wl-serif);
+      font-size: clamp(40px, 6.2vw, 70px);
+      font-weight: 700;
+      line-height: 1.04;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+    }
+    .wl-intro p {
+      max-width: 30em;
+      margin-top: 18px;
+      color: rgba(255, 255, 255, 0.86);
+      font-size: clamp(16px, 2vw, 19px);
+      line-height: 1.55;
+    }
+
+    .wl-features {
+      grid-area: features;
+      max-width: 460px;
+      display: grid;
+      gap: 18px;
+      list-style: none;
+    }
+    .wl-features li {
+      display: grid;
+      grid-template-columns: 26px minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+    .wl-features svg {
+      width: 26px;
+      height: 26px;
+      margin-top: 1px;
+      fill: none;
+      stroke: #f2b134;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .wl-features strong { display: block; font-size: 16px; font-weight: 650; }
+    .wl-features span {
+      display: block;
+      margin-top: 2px;
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .wl-panel {
+      grid-area: form;
+      padding: clamp(22px, 3vw, 32px);
+      border-radius: 20px;
+      background: #fff;
+      color: #1a1a2e;
+      box-shadow: 0 24px 60px rgba(4, 10, 28, 0.45);
+    }
+    .wl-panel h2 {
+      color: #12263f;
+      font-family: var(--wl-serif);
+      font-size: 27px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+    .wl-panel-sub { margin-top: 6px; color: #566577; font-size: 14px; line-height: 1.5; }
+    .wl-form { display: grid; gap: 14px; margin-top: 20px; }
+    .wl-field { min-width: 0; }
+    .wl-field label { display: block; margin-bottom: 6px; color: #25364a; font-size: 13px; font-weight: 650; }
+    .wl-field input {
+      width: 100%;
+      min-height: 48px;
+      padding: 0 14px;
+      border: 1px solid #c3cfdd;
+      border-radius: 10px;
+      background: #fff;
+      color: #1a1a2e;
+      font: inherit;
+      font-size: 15px;
+    }
+    .wl-field input::placeholder { color: #8795a5; }
+    .wl-field input:focus-visible { outline: 3px solid rgba(26, 58, 92, 0.28); outline-offset: 1px; border-color: #1a3a5c; }
+    .wl-field input[aria-invalid="true"],
+    .wl-phone[data-invalid="true"] { border-color: #b3261e; }
+    .wl-phone {
+      display: flex;
+      align-items: center;
+      padding-left: 14px;
+      border: 1px solid #c3cfdd;
+      border-radius: 10px;
+    }
+    .wl-phone:focus-within { outline: 3px solid rgba(26, 58, 92, 0.28); outline-offset: 1px; border-color: #1a3a5c; }
+    .wl-phone > span { padding-right: 10px; color: #536574; font-size: 15px; font-weight: 650; }
+    .wl-phone input { border: 0; padding-left: 0; background: transparent; }
+    .wl-phone input:focus-visible { outline: none; }
+    .wl-row { display: grid; grid-template-columns: minmax(96px, 0.7fr) minmax(0, 1.3fr); gap: 12px; }
+    .wl-status { color: #b3261e; font-size: 13px; line-height: 1.45; }
+    .wl-status:empty { display: none; }
+    .wl-submit {
+      min-height: 52px;
+      border: 0;
+      border-radius: 12px;
+      background: #f2b134;
+      color: #1b1404;
+      font: inherit;
+      font-size: 16px;
+      font-weight: 750;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.15s;
+    }
+    .wl-submit:hover { background: #f7c25a; transform: translateY(-1px); }
+    .wl-submit:disabled { background: #f7c25a; cursor: default; transform: none; }
+    .wl-submit:focus-visible { outline: 3px solid #93c5fd; outline-offset: 3px; }
+    .wl-note { margin-top: 14px; color: #627286; font-size: 12px; line-height: 1.5; }
+
+    @media (max-width: 860px) {
+      .wl-grid {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "intro" "form" "features";
+        grid-template-rows: none;
+      }
+      .wl-features { max-width: none; }
+    }
+    @media (max-width: 520px) {
+      .wl-shell { padding-top: 18px; }
+      .wl-row { grid-template-columns: minmax(80px, 0.7fr) minmax(0, 1.3fr); gap: 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .wl-sun { animation: none; }
+      .wl-submit { transition: none; }
+    }
+
+    /* City page: greeting + log out */
+    .landing-user { color: rgba(255, 255, 255, 0.88); font-size: 13px; font-weight: 650; }
+    .landing-login-btn.landing-logout-btn { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.5); }
+    .landing-login-btn.landing-logout-btn:hover { background: rgba(255, 255, 255, 0.14); }
+    @media (max-width: 520px) { .landing-user { display: none; } }

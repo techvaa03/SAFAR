@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Safar</title>
+  <title>Safar | Travel like you know someone there</title>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -144,61 +144,24 @@
   <div class="nav-spacer"></div>
 </div>
 
-<!--  PROFILE / LOGIN SCREEN  -->
+<!--  PROFILE SCREEN (shows the logged-in traveller)  -->
 <div class="screen" id="screen-profile">
   <header class="travel-page-header profile-page-header">
     <div class="travel-page-header-content">
       <div class="travel-page-eyebrow">YOUR SAFAR ACCOUNT</div>
-      <h1 class="travel-page-title">A little more you.</h1>
-      <p class="travel-page-subtitle">Create your profile to make every journey feel more personal.</p>
+      <h1 class="travel-page-title">Your profile</h1>
+      <p class="travel-page-subtitle">The details you entered, kept in this browser tab only.</p>
     </div>
   </header>
   <div class="travel-page-content profile-content">
-    <section class="profile-card" aria-labelledby="profile-form-title">
-      <div class="profile-avatar" aria-hidden="true">S</div>
-      <div class="profile-form-view" id="profile-form-view">
-        <div class="profile-card-eyebrow">WELCOME, TRAVELLER</div>
-        <h2 id="profile-form-title">Create your Safar profile</h2>
-        <p class="profile-intro">Tell us a few details so your trip-planning experience feels like yours.</p>
-        <form id="profile-form" class="profile-form" onsubmit="submitProfile(event)">
-          <div class="profile-field">
-            <label for="profile-name">Full name <span aria-hidden="true">*</span></label>
-            <input id="profile-name" name="name" type="text" autocomplete="name" minlength="2" maxlength="80" placeholder="e.g. Aanya Sharma" required>
-          </div>
-          <div class="profile-field">
-            <label for="profile-mobile">Mobile number <span aria-hidden="true">*</span></label>
-            <div class="profile-phone-input">
-              <span aria-hidden="true">+91</span>
-              <input id="profile-mobile" name="mobile" type="tel" inputmode="numeric" autocomplete="tel-national" pattern="[6-9][0-9]{9}" maxlength="10" placeholder="10-digit number" aria-describedby="profile-mobile-hint" required>
-            </div>
-            <small id="profile-mobile-hint">Enter an Indian mobile number.</small>
-          </div>
-          <div class="profile-fields-row">
-            <div class="profile-field">
-              <label for="profile-age">Age <span aria-hidden="true">*</span></label>
-              <input id="profile-age" name="age" type="number" inputmode="numeric" min="1" max="120" placeholder="Your age" required>
-            </div>
-            <div class="profile-field">
-              <label for="profile-email">Email address <span aria-hidden="true">*</span></label>
-              <input id="profile-email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required>
-            </div>
-          </div>
-          <label class="profile-consent">
-            <input name="session-consent" type="checkbox" required>
-            <span>Save my profile in this browser session. <span aria-hidden="true">*</span></span>
-          </label>
-          <button class="profile-submit" type="submit">Continue to Safar <span aria-hidden="true">→</span></button>
-          <p class="profile-form-status" id="profile-form-status" role="status" aria-live="polite"></p>
-        </form>
-        <p class="profile-demo-note">Preview only: no OTP is sent and your number is not verified. Profile details are kept in this browser session and are not sent to a server.</p>
-      </div>
-      <div class="profile-welcome-view" id="profile-welcome-view" hidden>
-        <div class="profile-card-eyebrow">YOU'RE READY TO GO</div>
-        <h2 id="profile-welcome-title">Welcome to Safar</h2>
-        <p>Your profile is ready for this browser session. Pick a destination and start exploring.</p>
+    <section class="profile-card" aria-labelledby="profile-welcome-title">
+      <div class="profile-avatar" id="profile-avatar" aria-hidden="true">S</div>
+      <div class="profile-welcome-view" id="profile-welcome-view">
+        <h2 id="profile-welcome-title">Hi, traveller</h2>
+        <p>Ready for your next trip? Pick a destination and keep exploring.</p>
         <div class="profile-welcome-details" id="profile-welcome-details"></div>
-        <button type="button" class="profile-submit" onclick="goToSelectedCity()">Explore destinations <span aria-hidden="true">→</span></button>
-        <button type="button" class="profile-signout" onclick="clearProfile()">Clear session profile</button>
+        <button type="button" class="profile-submit" onclick="goTo('city')">Choose another city</button>
+        <button type="button" class="profile-signout" onclick="logOut()">Log out</button>
       </div>
     </section>
   </div>
@@ -235,8 +198,80 @@
   <div class="nav-spacer"></div>
 </div>
 
+<!--  WELCOME / LOGIN SCREEN (first screen)  -->
+<div class="screen active" id="screen-welcome">
+  <div class="wl-shell">
+    <svg class="wl-scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+      <g class="wl-sun">
+        <circle cx="720" cy="215" r="92" fill="#f6aa50" opacity=".22"/>
+        <circle cx="720" cy="215" r="64" fill="#ffd27a"/>
+      </g>
+      <path fill="#5a6f9c" d="M0,250 C120,210 200,170 330,200 C450,228 520,170 650,160 C780,150 860,215 980,205 C1100,195 1220,150 1330,185 C1390,203 1420,215 1440,210 V420 H0 Z"/>
+      <path fill="#2c4a78" d="M0,300 C140,262 260,250 380,275 C520,305 600,238 760,240 C900,242 980,300 1120,290 C1250,281 1340,240 1440,262 V420 H0 Z"/>
+      <g fill="#1b3560">
+        <rect x="1160" y="268" width="40" height="22"/>
+        <path d="M1164,268 L1170,244 L1176,226 L1180,208 L1184,226 L1190,244 L1196,268 Z"/>
+        <circle cx="1180" cy="205" r="3.2"/>
+        <rect x="1128" y="278" width="22" height="14"/>
+        <path d="M1131,278 L1135,262 L1139,250 L1139,250 L1143,262 L1147,278 Z"/>
+      </g>
+      <path fill="#12302c" d="M0,352 C160,336 300,332 440,346 C580,360 700,342 840,344 C990,346 1100,364 1240,354 C1330,348 1390,342 1440,346 V420 H0 Z"/>
+      <path fill="#12302c" d="M6,328L-2,366L14,366ZM20,321L10,367L30,367ZM43,314L32,368L54,368ZM75,307L62,369L88,369ZM94,329L85,370L103,370ZM122,322L112,371L132,371ZM137,314L125,371L149,371ZM161,306L147,371L175,371ZM194,328L185,372L203,372ZM214,320L203,372L225,372ZM243,312L230,372L256,372ZM259,333L251,372L267,372ZM284,324L274,371L294,371ZM318,316L306,371L330,371ZM339,307L326,370L352,370ZM369,327L360,369L378,369ZM386,318L376,368L396,368ZM412,309L400,367L424,367ZM447,300L433,366L461,366ZM469,320L460,365L478,365ZM500,310L489,363L511,363ZM518,302L505,363L531,363ZM545,322L537,362L553,362ZM559,313L549,361L569,361ZM582,305L570,361L594,361ZM614,296L601,360L627,360ZM633,317L624,360L642,360ZM661,309L650,360L672,360ZM676,301L664,360L688,360ZM700,322L692,360L708,360ZM733,315L723,361L743,361ZM753,307L742,361L764,361ZM782,300L769,362L795,362ZM798,322L789,363L807,363ZM823,315L813,364L833,364ZM857,308L845,365L869,365ZM878,301L864,366L892,366ZM908,323L899,367L917,367ZM925,316L914,368L936,368ZM951,309L938,369L964,369ZM986,331L978,370L994,370ZM1008,324L998,371L1018,371ZM1039,316L1027,371L1051,371ZM1057,309L1044,372L1070,372ZM1084,330L1075,372L1093,372ZM1098,322L1088,372L1108,372ZM1121,314L1109,372L1133,372ZM1153,306L1139,372L1167,372ZM1172,326L1163,371L1181,371ZM1200,318L1189,371L1211,371ZM1215,309L1202,370L1228,370ZM1239,329L1231,369L1247,369ZM1272,320L1262,368L1282,368ZM1292,311L1280,367L1304,367ZM1321,302L1308,366L1334,366ZM1337,322L1328,365L1346,365ZM1362,313L1351,364L1373,364ZM1396,304L1384,363L1408,363ZM1417,324L1409,362L1425,362Z"/>
+      <rect x="0" y="360" width="1440" height="60" fill="#0e2622"/>
+    </svg>
+    <header class="wl-top">
+      <svg class="wl-brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 26 L12 9 L18 19 L22 13 L30 26 Z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="7" r="3" fill="#f2b134"/></svg>
+      <span class="wl-brand-name">Safar</span>
+    </header>
+
+    <main class="wl-grid">
+      <section class="wl-intro">
+        <h1>Travel like you know someone there.</h1>
+        <p>Local favourites, hidden gems and honest tips for Mussoorie, Chakrata and Banaras.</p>
+      </section>
+
+      <section class="wl-panel" aria-labelledby="wl-form-title">
+        <h2 id="wl-form-title">Start your journey</h2>
+        <p class="wl-panel-sub">Tell us who&rsquo;s travelling. It takes 20 seconds.</p>
+        <form class="wl-form" id="wl-login-form" onsubmit="submitLogin(event)" novalidate>
+          <div class="wl-field">
+            <label for="wl-name">Your name</label>
+            <input id="wl-name" name="name" type="text" autocomplete="name" maxlength="80" placeholder="e.g. Aanya Sharma">
+          </div>
+          <div class="wl-field">
+            <label for="wl-mobile">Mobile number</label>
+            <div class="wl-phone">
+              <span aria-hidden="true">+91</span>
+              <input id="wl-mobile" name="mobile" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10-digit number">
+            </div>
+          </div>
+          <div class="wl-row">
+            <div class="wl-field">
+              <label for="wl-age">Age</label>
+              <input id="wl-age" name="age" type="number" inputmode="numeric" min="1" max="120" placeholder="e.g. 25">
+            </div>
+            <div class="wl-field">
+              <label for="wl-email">Email</label>
+              <input id="wl-email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com">
+            </div>
+          </div>
+          <p class="wl-status" id="wl-form-status" role="alert"></p>
+          <button class="wl-submit" id="wl-submit" type="submit">Start exploring</button>
+        </form>
+        <p class="wl-note">Preview build: no OTP is sent. Your details stay in this browser tab and aren&rsquo;t sent to a server.</p>
+      </section>
+
+      <ul class="wl-features">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l3 5-9 11L3 9z"/><path d="M3 9h18M9 4l-1 5 4 11 4-11-1-5"/></svg><div><strong>Skip the tourist traps</strong><span>Hidden gems, selfie spots and treks that locals actually love.</span></div></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18a9 9 0 0 1-18 0z"/><path d="M8 8c0-1.5 1-2 1-3.5M12 8c0-1.5 1-2 1-3.5M16 8c0-1.5 1-2 1-3.5"/></svg><div><strong>Eat where locals eat</strong><span>Street food, old cafés and markets worth the detour.</span></div></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4z"/><path d="M4 10h16M8 3v4M16 3v4"/></svg><div><strong>Plan in a minute</strong><span>Pick your days and travel style. Get a day-by-day plan.</span></div></li>
+      </ul>
+    </main>
+  </div>
+</div>
+
 <!--  CITY SELECT  -->
-<div class="screen active" id="screen-city">
+<div class="screen" id="screen-city">
   <div class="landing-shell">
     <header class="landing-topbar">
       <div class="landing-brand">
@@ -260,14 +295,15 @@
             </div>
           </div>
         </div>
-        <button class="landing-login-btn" type="button" onclick="goTo('profile')">Log in</button>
+        <span class="landing-user" id="landing-user"></span>
+        <button class="landing-login-btn landing-logout-btn" type="button" onclick="logOut()">Log out</button>
       </div>
     </header>
 
     <main class="landing-main">
       <div class="landing-intro">
         <div class="landing-eyebrow">YOUR NEXT JOURNEY STARTS HERE</div>
-        <h1>Where would you like to go?</h1>
+        <h1 id="landing-heading">Where would you like to go?</h1>
         <p>Choose a state, then select a city to discover local places, food, and stays.</p>
       </div>
       <form class="destination-form" id="landing-destination-form" onsubmit="submitLandingDestination(event)">
