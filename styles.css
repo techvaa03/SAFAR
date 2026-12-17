@@ -1016,7 +1016,8 @@
     #screen-community.active,
     #screen-profile.active,
     [id^="screen-chakrata-"].active,
-    [id^="screen-banaras-"].active {
+    [id^="screen-banaras-"].active,
+    [id^="screen-"]:not(#screen-welcome):not(#screen-city):not(#screen-map):not(#screen-plan):not(#screen-community):not(#screen-profile):not(#screen-login):not([id$="-home"]).active {
       animation: safar-screen-enter 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
@@ -1027,7 +1028,8 @@
 
     #screen-home .hero,
     #screen-chakrata-home .hero,
-    #screen-banaras-home .hero {
+    #screen-banaras-home .hero,
+    [id^="screen-"][id$="-home"] .hero {
       height: clamp(340px, 48vw, 560px);
       border-radius: 0 0 28px 28px;
       background-size: cover;
@@ -1052,16 +1054,19 @@
     }
     #screen-home .hero-overlay,
     #screen-chakrata-home .hero-overlay,
-    #screen-banaras-home .hero-overlay {
+    #screen-banaras-home .hero-overlay,
+    [id^="screen-"][id$="-home"] .hero-overlay {
       background: linear-gradient(0deg, rgba(8, 21, 38, 0.12), transparent 58%);
     }
     #screen-home .mountains,
     #screen-chakrata-home .mountains,
-    #screen-banaras-home .mountains { opacity: 0.24; }
+    #screen-banaras-home .mountains,
+    [id^="screen-"][id$="-home"] .mountains { opacity: 0.24; }
 
     #screen-home .hero-content,
     #screen-chakrata-home .hero-content,
-    #screen-banaras-home .hero-content {
+    #screen-banaras-home .hero-content,
+    [id^="screen-"][id$="-home"] .hero-content {
       min-height: 100%;
       display: flex;
       flex-direction: column;
@@ -1069,7 +1074,8 @@
     }
     #screen-home .top-bar,
     #screen-chakrata-home .top-bar,
-    #screen-banaras-home .top-bar {
+    #screen-banaras-home .top-bar,
+    [id^="screen-"][id$="-home"] .top-bar {
       margin-bottom: auto;
       padding: 10px 12px;
       border: 1px solid rgba(255,255,255,0.28);
@@ -1080,7 +1086,8 @@
     }
     #screen-home .hero-title,
     #screen-chakrata-home .hero-title,
-    #screen-banaras-home .hero-title {
+    #screen-banaras-home .hero-title,
+    [id^="screen-"][id$="-home"] .hero-title {
       max-width: 850px;
       font-size: clamp(38px, 7vw, 82px);
       font-weight: 850;
@@ -1090,7 +1097,8 @@
     }
     #screen-home .hero-subtitle,
     #screen-chakrata-home .hero-subtitle,
-    #screen-banaras-home .hero-subtitle {
+    #screen-banaras-home .hero-subtitle,
+    [id^="screen-"][id$="-home"] .hero-subtitle {
       max-width: 620px;
       margin-top: 16px;
       font-size: clamp(14px, 1.6vw, 19px);
@@ -1099,7 +1107,8 @@
     }
     #screen-home .search-wrapper,
     #screen-chakrata-home .search-wrapper,
-    #screen-banaras-home .search-wrapper {
+    #screen-banaras-home .search-wrapper,
+    [id^="screen-"][id$="-home"] .search-wrapper {
       width: 100%;
       max-width: 920px;
       margin: -32px auto 0;
@@ -1107,7 +1116,8 @@
     }
     #screen-home .search-box,
     #screen-chakrata-home .search-box,
-    #screen-banaras-home .search-box {
+    #screen-banaras-home .search-box,
+    [id^="screen-"][id$="-home"] .search-box {
       min-height: 64px;
       border: 1px solid rgba(255,255,255,0.8);
       border-radius: 18px;
@@ -1116,13 +1126,16 @@
 
     #screen-home .section,
     #screen-chakrata-home .section,
-    #screen-banaras-home .section { padding: 30px clamp(20px, 4.5vw, 56px) 0; }
+    #screen-banaras-home .section,
+    [id^="screen-"][id$="-home"] .section { padding: 30px clamp(20px, 4.5vw, 56px) 0; }
     #screen-home .section-header,
     #screen-chakrata-home .section-header,
-    #screen-banaras-home .section-header { margin-bottom: 16px; }
+    #screen-banaras-home .section-header,
+    [id^="screen-"][id$="-home"] .section-header { margin-bottom: 16px; }
     #screen-home .section-title,
     #screen-chakrata-home .section-title,
-    #screen-banaras-home .section-title {
+    #screen-banaras-home .section-title,
+    [id^="screen-"][id$="-home"] .section-title {
       color: #172a3d;
       font-size: clamp(18px, 2vw, 24px);
       font-weight: 800;
@@ -1131,7 +1144,8 @@
 
     #screen-home .category-scroll,
     #screen-chakrata-home .category-scroll,
-    #screen-banaras-home .category-scroll {
+    #screen-banaras-home .category-scroll,
+    [id^="screen-"][id$="-home"] .category-scroll {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 16px;
@@ -1140,7 +1154,8 @@
     }
     #screen-home .category-scroll .cat-item,
     #screen-chakrata-home .category-scroll .cat-item,
-    #screen-banaras-home .category-scroll .cat-item {
+    #screen-banaras-home .category-scroll .cat-item,
+    [id^="screen-"][id$="-home"] .category-scroll .cat-item {
       width: auto;
       min-width: 0;
       min-height: 112px;
@@ -1158,7 +1173,8 @@
     }
     #screen-home .category-scroll .cat-item:hover,
     #screen-chakrata-home .category-scroll .cat-item:hover,
-    #screen-banaras-home .category-scroll .cat-item:hover {
+    #screen-banaras-home .category-scroll .cat-item:hover,
+    [id^="screen-"][id$="-home"] .category-scroll .cat-item:hover {
       animation: none;
       transform: translateY(-5px);
       border-color: rgba(35,178,132,0.5);
@@ -1167,7 +1183,8 @@
     }
     #screen-home .category-scroll .cat-icon,
     #screen-chakrata-home .category-scroll .cat-icon,
-    #screen-banaras-home .category-scroll .cat-icon {
+    #screen-banaras-home .category-scroll .cat-icon,
+    [id^="screen-"][id$="-home"] .category-scroll .cat-icon {
       width: 84px;
       height: 84px;
       flex: 0 0 84px;
@@ -1176,7 +1193,8 @@
     }
     #screen-home .category-scroll .cat-label,
     #screen-chakrata-home .category-scroll .cat-label,
-    #screen-banaras-home .category-scroll .cat-label {
+    #screen-banaras-home .category-scroll .cat-label,
+    [id^="screen-"][id$="-home"] .category-scroll .cat-label {
       color: #20364b;
       font-size: 14px;
       font-weight: 750;
@@ -1184,7 +1202,8 @@
     }
     #screen-home .cards-scroll,
     #screen-chakrata-home .cards-scroll,
-    #screen-banaras-home .cards-scroll {
+    #screen-banaras-home .cards-scroll,
+    [id^="screen-"][id$="-home"] .cards-scroll {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
       gap: 18px;
@@ -1193,7 +1212,8 @@
     }
     #screen-home .place-card,
     #screen-chakrata-home .place-card,
-    #screen-banaras-home .place-card {
+    #screen-banaras-home .place-card,
+    [id^="screen-"][id$="-home"] .place-card {
       width: auto;
       min-width: 0;
       flex: initial;
@@ -1204,7 +1224,8 @@
     }
     #screen-home .place-card:hover,
     #screen-chakrata-home .place-card:hover,
-    #screen-banaras-home .place-card:hover {
+    #screen-banaras-home .place-card:hover,
+    [id^="screen-"][id$="-home"] .place-card:hover {
       animation: none;
       transform: translateY(-6px);
       border-color: rgba(35,178,132,0.55);
@@ -1212,16 +1233,20 @@
     }
     #screen-home .card-img,
     #screen-chakrata-home .card-img,
-    #screen-banaras-home .card-img { height: clamp(160px, 18vw, 224px); }
+    #screen-banaras-home .card-img,
+    [id^="screen-"][id$="-home"] .card-img { height: clamp(160px, 18vw, 224px); }
     #screen-home .card-body,
     #screen-chakrata-home .card-body,
-    #screen-banaras-home .card-body { padding: 15px 16px 16px; }
+    #screen-banaras-home .card-body,
+    [id^="screen-"][id$="-home"] .card-body { padding: 15px 16px 16px; }
     #screen-home .card-name,
     #screen-chakrata-home .card-name,
-    #screen-banaras-home .card-name { font-size: 16px; }
+    #screen-banaras-home .card-name,
+    [id^="screen-"][id$="-home"] .card-name { font-size: 16px; }
     #screen-home .gem-card,
     #screen-chakrata-home .gem-card,
-    #screen-banaras-home .gem-card {
+    #screen-banaras-home .gem-card,
+    [id^="screen-"][id$="-home"] .gem-card {
       max-width: 960px;
       margin: 0 auto 14px;
       padding: 16px;
@@ -1232,13 +1257,15 @@
     }
     #screen-home .gem-card:hover,
     #screen-chakrata-home .gem-card:hover,
-    #screen-banaras-home .gem-card:hover {
+    #screen-banaras-home .gem-card:hover,
+    [id^="screen-"][id$="-home"] .gem-card:hover {
       transform: translateY(-4px);
       box-shadow: 0 18px 34px rgba(15,23,42,0.12);
     }
     #screen-home .ask-local-banner,
     #screen-chakrata-home .ask-local-banner,
-    #screen-banaras-home .ask-local-banner {
+    #screen-banaras-home .ask-local-banner,
+    [id^="screen-"][id$="-home"] .ask-local-banner {
       max-width: 1168px;
       margin: 30px auto;
       padding: 22px 24px;
@@ -1249,7 +1276,8 @@
     }
     #screen-home .ask-local-banner:hover,
     #screen-chakrata-home .ask-local-banner:hover,
-    #screen-banaras-home .ask-local-banner:hover {
+    #screen-banaras-home .ask-local-banner:hover,
+    [id^="screen-"][id$="-home"] .ask-local-banner:hover {
       transform: translateY(-4px);
       box-shadow: 0 22px 42px rgba(15,23,42,0.2);
     }
@@ -1263,7 +1291,8 @@
     #screen-stay .list-header,
     #screen-mussoorie-visit .list-header,
     [id^="screen-chakrata-"] .list-header,
-    [id^="screen-banaras-"] .list-header {
+    [id^="screen-banaras-"] .list-header,
+    [id^="screen-"]:not(#screen-welcome):not(#screen-city):not(#screen-map):not(#screen-plan):not(#screen-community):not(#screen-profile):not(#screen-login):not([id$="-home"]) .list-header {
       min-height: 224px;
       display: flex;
       flex-direction: column;
@@ -1279,7 +1308,8 @@
     #screen-stay .list-header-title,
     #screen-mussoorie-visit .list-header-title,
     [id^="screen-chakrata-"] .list-header-title,
-    [id^="screen-banaras-"] .list-header-title {
+    [id^="screen-banaras-"] .list-header-title,
+    [id^="screen-"]:not(#screen-welcome):not(#screen-city):not(#screen-map):not(#screen-plan):not(#screen-community):not(#screen-profile):not(#screen-login):not([id$="-home"]) .list-header-title {
       font-size: clamp(30px, 4vw, 46px);
       letter-spacing: -0.035em;
     }
@@ -1292,7 +1322,8 @@
     #screen-stay .list-header-sub,
     #screen-mussoorie-visit .list-header-sub,
     [id^="screen-chakrata-"] .list-header-sub,
-    [id^="screen-banaras-"] .list-header-sub {
+    [id^="screen-banaras-"] .list-header-sub,
+    [id^="screen-"]:not(#screen-welcome):not(#screen-city):not(#screen-map):not(#screen-plan):not(#screen-community):not(#screen-profile):not(#screen-login):not([id$="-home"]) .list-header-sub {
       max-width: 680px;
       font-size: 15px;
       line-height: 1.55;
@@ -1306,7 +1337,8 @@
     #screen-stay .back-row,
     #screen-mussoorie-visit .back-row,
     [id^="screen-chakrata-"] .back-row,
-    [id^="screen-banaras-"] .back-row { margin-bottom: auto; }
+    [id^="screen-banaras-"] .back-row { margin-bottom: auto; },
+    [id^="screen-"]:not(#screen-welcome):not(#screen-city):not(#screen-map):not(#screen-plan):not(#screen-community):not(#screen-profile):not(#screen-login):not([id$="-home"]) .back-row { margin-bottom: auto; }
     #screen-temples .sticky-bar,
     #screen-selfie .sticky-bar,
     #screen-hidden .sticky-bar,
@@ -1316,7 +1348,8 @@
     #screen-stay .sticky-bar,
     #screen-mussoorie-visit .sticky-bar,
     [id^="screen-chakrata-"] .sticky-bar,
-    [id^="screen-banaras-"] .sticky-bar {
+    [id^="screen-banaras-"] .sticky-bar,
+    [id^="screen-"]:not(#screen-welcome):not(#screen-city):not(#screen-map):not(#screen-plan):not(#screen-community):not(#screen-profile):not(#screen-login):not([id$="-home"]) .sticky-bar {
       top: 10px;
       max-width: 1200px;
       margin: -24px auto 0;
@@ -1334,7 +1367,8 @@
     #screen-stay .count-bar,
     #screen-mussoorie-visit .count-bar,
     [id^="screen-chakrata-"] .count-bar,
-    [id^="screen-banaras-"] .count-bar {
+    [id^="screen-banaras-"] .count-bar,
+    [id^="screen-"]:not(#screen-welcome):not(#screen-city):not(#screen-map):not(#screen-plan):not(#screen-community):not(#screen-profile):not(#screen-login):not([id$="-home"]) .count-bar {
       max-width: 1200px;
       margin: 0 auto;
       padding: 14px clamp(16px, 3vw, 36px) 0;
@@ -1483,7 +1517,8 @@
       #screen-stay .list-header,
       #screen-mussoorie-visit .list-header,
       [id^="screen-chakrata-"] .list-header,
-      [id^="screen-banaras-"] .list-header {
+    [id^="screen-banaras-"] .list-header,
+    [id^="screen-"]:not(#screen-welcome):not(#screen-city):not(#screen-map):not(#screen-plan):not(#screen-community):not(#screen-profile):not(#screen-login):not([id$="-home"]) .list-header {
         min-height: 204px;
         padding: 20px 18px 42px;
       }
@@ -1500,13 +1535,15 @@
       }
       #screen-home .category-scroll,
       #screen-chakrata-home .category-scroll,
-      #screen-banaras-home .category-scroll {
+      #screen-banaras-home .category-scroll,
+    [id^="screen-"][id$="-home"] .category-scroll {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 12px;
       }
       #screen-home .category-scroll .cat-item,
       #screen-chakrata-home .category-scroll .cat-item,
-      #screen-banaras-home .category-scroll .cat-item {
+      #screen-banaras-home .category-scroll .cat-item,
+    [id^="screen-"][id$="-home"] .category-scroll .cat-item {
         min-height: 0;
         flex-direction: column;
         align-items: stretch;
@@ -1516,23 +1553,28 @@
       }
       #screen-home .category-scroll .cat-icon,
       #screen-chakrata-home .category-scroll .cat-icon,
-      #screen-banaras-home .category-scroll .cat-icon {
+      #screen-banaras-home .category-scroll .cat-icon,
+    [id^="screen-"][id$="-home"] .category-scroll .cat-icon {
         width: 100%;
         height: 112px;
         flex: initial;
       }
       #screen-home .category-scroll .cat-label,
       #screen-chakrata-home .category-scroll .cat-label,
-      #screen-banaras-home .category-scroll .cat-label { padding: 0 2px 2px; }
+      #screen-banaras-home .category-scroll .cat-label,
+    [id^="screen-"][id$="-home"] .category-scroll .cat-label { padding: 0 2px 2px; }
       #screen-home .cards-scroll,
       #screen-chakrata-home .cards-scroll,
-      #screen-banaras-home .cards-scroll { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      #screen-banaras-home .cards-scroll,
+    [id^="screen-"][id$="-home"] .cards-scroll { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
       #screen-home .card-img,
       #screen-chakrata-home .card-img,
-      #screen-banaras-home .card-img { height: 150px; }
+      #screen-banaras-home .card-img,
+    [id^="screen-"][id$="-home"] .card-img { height: 150px; }
       #screen-home .ask-local-banner,
       #screen-chakrata-home .ask-local-banner,
-      #screen-banaras-home .ask-local-banner { margin: 24px 16px; }
+      #screen-banaras-home .ask-local-banner,
+    [id^="screen-"][id$="-home"] .ask-local-banner { margin: 24px 16px; }
       .feedback-btn { right: 16px; }
     }
 
@@ -1554,37 +1596,47 @@
       .profile-card { padding: 32px 20px; }
       #screen-home .hero,
       #screen-chakrata-home .hero,
-      #screen-banaras-home .hero {
+      #screen-banaras-home .hero,
+    [id^="screen-"][id$="-home"] .hero {
         height: 390px;
         border-radius: 0 0 22px 22px;
       }
       #screen-home .hero-content,
       #screen-chakrata-home .hero-content,
-      #screen-banaras-home .hero-content { padding: 16px 16px 42px; }
+      #screen-banaras-home .hero-content,
+    [id^="screen-"][id$="-home"] .hero-content { padding: 16px 16px 42px; }
       #screen-home .top-bar,
       #screen-chakrata-home .top-bar,
-      #screen-banaras-home .top-bar { padding: 8px; }
+      #screen-banaras-home .top-bar,
+    [id^="screen-"][id$="-home"] .top-bar { padding: 8px; }
       #screen-home .hero-title,
       #screen-chakrata-home .hero-title,
-      #screen-banaras-home .hero-title { font-size: clamp(34px, 11vw, 48px); }
+      #screen-banaras-home .hero-title,
+    [id^="screen-"][id$="-home"] .hero-title { font-size: clamp(34px, 11vw, 48px); }
       #screen-home .hero-subtitle,
       #screen-chakrata-home .hero-subtitle,
-      #screen-banaras-home .hero-subtitle { margin-top: 10px; font-size: 14px; }
+      #screen-banaras-home .hero-subtitle,
+    [id^="screen-"][id$="-home"] .hero-subtitle { margin-top: 10px; font-size: 14px; }
       #screen-home .search-wrapper,
       #screen-chakrata-home .search-wrapper,
-      #screen-banaras-home .search-wrapper { margin-top: -26px; padding: 0 14px; }
+      #screen-banaras-home .search-wrapper,
+    [id^="screen-"][id$="-home"] .search-wrapper { margin-top: -26px; padding: 0 14px; }
       #screen-home .search-box,
       #screen-chakrata-home .search-box,
-      #screen-banaras-home .search-box { min-height: 56px; padding: 10px 12px; }
+      #screen-banaras-home .search-box,
+    [id^="screen-"][id$="-home"] .search-box { min-height: 56px; padding: 10px 12px; }
       #screen-home .section,
       #screen-chakrata-home .section,
-      #screen-banaras-home .section { padding: 24px 14px 0; }
+      #screen-banaras-home .section,
+    [id^="screen-"][id$="-home"] .section { padding: 24px 14px 0; }
       #screen-home .cards-scroll:not(.category-scroll),
       #screen-chakrata-home .cards-scroll:not(.category-scroll),
-      #screen-banaras-home .cards-scroll:not(.category-scroll) { grid-template-columns: minmax(0, 1fr); }
+      #screen-banaras-home .cards-scroll:not(.category-scroll),
+    [id^="screen-"][id$="-home"] .cards-scroll:not(.category-scroll) { grid-template-columns: minmax(0, 1fr); }
       #screen-home .card-img,
       #screen-chakrata-home .card-img,
-      #screen-banaras-home .card-img { height: 190px; }
+      #screen-banaras-home .card-img,
+    [id^="screen-"][id$="-home"] .card-img { height: 190px; }
       .bottom-nav { bottom: 10px; width: calc(100vw - 20px); padding: 6px; }
       .nav-item { padding: 7px 2px; }
       .nav-label { font-size: 10px; }
@@ -1611,9 +1663,11 @@
       #screen-home .category-scroll .cat-item,
       #screen-chakrata-home .category-scroll .cat-item,
       #screen-banaras-home .category-scroll .cat-item,
+    [id^="screen-"][id$="-home"] .category-scroll .cat-item,
       #screen-home .place-card,
       #screen-chakrata-home .place-card,
       #screen-banaras-home .place-card,
+    [id^="screen-"][id$="-home"] .place-card,
       .screen .cards-list > .temple-card,
       .screen .cards-list > .selfie-card,
       .screen .cards-list > .stay-card,
@@ -1995,9 +2049,11 @@
       #screen-home .category-scroll,
       #screen-chakrata-home .category-scroll,
       #screen-banaras-home .category-scroll,
+    [id^="screen-"][id$="-home"] .category-scroll,
       #screen-home .cards-scroll,
       #screen-chakrata-home .cards-scroll,
-      #screen-banaras-home .cards-scroll {
+      #screen-banaras-home .cards-scroll,
+    [id^="screen-"][id$="-home"] .cards-scroll {
         display: grid;
         width: 100%;
         overflow: visible;
@@ -2005,22 +2061,26 @@
 
       #screen-home .category-scroll,
       #screen-chakrata-home .category-scroll,
-      #screen-banaras-home .category-scroll {
+      #screen-banaras-home .category-scroll,
+    [id^="screen-"][id$="-home"] .category-scroll {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
 
       #screen-home .cards-scroll,
       #screen-chakrata-home .cards-scroll,
-      #screen-banaras-home .cards-scroll {
+      #screen-banaras-home .cards-scroll,
+    [id^="screen-"][id$="-home"] .cards-scroll {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
 
       #screen-home .place-card,
       #screen-chakrata-home .place-card,
       #screen-banaras-home .place-card,
+    [id^="screen-"][id$="-home"] .place-card,
       #screen-home .category-scroll .cat-item,
       #screen-chakrata-home .category-scroll .cat-item,
-      #screen-banaras-home .category-scroll .cat-item {
+      #screen-banaras-home .category-scroll .cat-item,
+    [id^="screen-"][id$="-home"] .category-scroll .cat-item {
         width: 100%;
       }
 
@@ -2083,19 +2143,22 @@
 
       #screen-home .cards-scroll:not(.category-scroll),
       #screen-chakrata-home .cards-scroll:not(.category-scroll),
-      #screen-banaras-home .cards-scroll:not(.category-scroll) {
+      #screen-banaras-home .cards-scroll:not(.category-scroll),
+    [id^="screen-"][id$="-home"] .cards-scroll:not(.category-scroll) {
         grid-template-columns: minmax(0, 1fr);
       }
 
       #screen-home .category-scroll,
       #screen-chakrata-home .category-scroll,
-      #screen-banaras-home .category-scroll {
+      #screen-banaras-home .category-scroll,
+    [id^="screen-"][id$="-home"] .category-scroll {
         gap: 8px;
       }
 
       #screen-home .category-scroll .cat-icon,
       #screen-chakrata-home .category-scroll .cat-icon,
-      #screen-banaras-home .category-scroll .cat-icon {
+      #screen-banaras-home .category-scroll .cat-icon,
+    [id^="screen-"][id$="-home"] .category-scroll .cat-icon {
         height: 96px;
       }
 
@@ -2242,26 +2305,30 @@
       #screen-stay,
       #screen-mussoorie-visit,
       [id^="screen-chakrata-"],
-      [id^="screen-banaras-"] {
+    [id^="screen-banaras-"],
+    [id^="screen-"]:not(#screen-welcome):not(#screen-city):not(#screen-map):not(#screen-plan):not(#screen-community):not(#screen-profile):not(#screen-login):not([id$="-home"]) {
         width: 100%;
         max-width: 1280px;
       }
 
       #screen-home .category-scroll,
       #screen-chakrata-home .category-scroll,
-      #screen-banaras-home .category-scroll {
+      #screen-banaras-home .category-scroll,
+    [id^="screen-"][id$="-home"] .category-scroll {
         grid-template-columns: repeat(4, minmax(0, 1fr));
       }
 
       #screen-home .cards-scroll,
       #screen-chakrata-home .cards-scroll,
-      #screen-banaras-home .cards-scroll {
+      #screen-banaras-home .cards-scroll,
+    [id^="screen-"][id$="-home"] .cards-scroll {
         grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
       }
 
       #screen-home .hero,
       #screen-chakrata-home .hero,
-      #screen-banaras-home .hero {
+      #screen-banaras-home .hero,
+    [id^="screen-"][id$="-home"] .hero {
         height: clamp(340px, 48vw, 560px);
       }
     }

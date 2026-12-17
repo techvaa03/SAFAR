@@ -13,8 +13,32 @@ import {
   slugify,
   nextNumericId,
   allocateNextId,
-  ID_SEQUENCES
+  ID_SEQUENCES,
+  migrateCategoryHierarchy
 } from './js/content-store.js';
+import {
+  getParentCategories,
+  getChildCategories,
+  isLegacyCityCategory,
+  categoryDisplayName,
+  slugifyCode,
+  slugifyName,
+  TAXONOMY
+} from './js/category-hierarchy.js';
+
+const SUBCATEGORY_PRESETS = Object.fromEntries(
+  TAXONOMY.map(parent => [
+    parent.code,
+    parent.children.map(child => ({
+      name: child.name,
+      slug: child.slug,
+      code: child.code,
+      displayOrder: child.displayOrder
+    }))
+  ])
+);
+
+const expandedParents = new Set();
 
 const ADMIN_USERNAME = 'safar';
 const ADMIN_PASSWORD = 'safar';
@@ -69,7 +93,40 @@ function cityName(id) {
 
 function categoryLabel(id) {
   const category = state.bundle.categories.find(item => item.id === id);
-  return category ? `${category.title} (${category.type})` : id || '—';
+  if (!category) return id || '—';
+  return `${categoryDisplayName(category)}${category.code ? ` (${category.code})` : ''}`;
+}
+
+function stateName(id) {
+  return state.bundle.states.find(item => item.id === id)?.name || id || '—';
+}
+
+const PARENT_TYPE_CODES = new Set(['FOOD', 'STAY', 'MARKET', 'VISIT']);
+
+function isParentCategory(cat) {
+  if (!cat || isLegacyCityCategory(cat)) return false;
+  if (cat.parentId) return false;
+  if (Number(cat.level) === 2) return false;
+  if (Number(cat.level) === 1) return true;
+  if (cat.code && PARENT_TYPE_CODES.has(String(cat.code).toUpperCase())) return true;
+  return false;
+}
+
+function hierarchyParents() {
+  const fromHelper = getParentCategories(state.bundle.categories || []);
+  if (fromHelper.length) return fromHelper.filter(isParentCategory);
+  return (state.bundle.categories || []).filter(isParentCategory)
+    .sort((a, b) => (a.displayOrder ?? a.order ?? 0) - (b.displayOrder ?? b.order ?? 0));
+}
+
+function allHierarchyCategories() {
+  return (state.bundle.categories || []).filter(cat => !isLegacyCityCategory(cat));
+}
+
+function placesUsingCategory(categoryId) {
+  return (state.bundle.places || []).filter(place =>
+    place.categoryId === categoryId || place.subcategoryId === categoryId
+  );
 }
 
 function showView(view) {
@@ -104,26 +161,105 @@ async function refreshBundle() {
 }
 
 function fillCityFilters() {
-  ['filter-category-city', 'filter-place-city'].forEach(id => {
-    const select = document.getElementById(id);
-    if (!select) return;
-    const current = select.value;
-    select.innerHTML = '<option value="">All cities</option>' +
-      state.bundle.cities.map(city => `<option value="${city.id}">${city.name}</option>`).join('');
-    select.value = current;
-  });
+  const stateSelect = document.getElementById('filter-place-state');
+  if (stateSelect) {
+    const currentState = stateSelect.value;
+    stateSelect.innerHTML = '<option value="">All states</option>' +
+      state.bundle.states.map(item => `<option value="${item.id}">${item.name}</option>`).join('');
+    stateSelect.value = currentState;
+  }
+
+  const selectedState = document.getElementById('filter-place-state')?.value || '';
+  const citySelect = document.getElementById('filter-place-city');
+  if (citySelect) {
+    const current = citySelect.value;
+    const cities = state.bundle.cities.filter(city => !selectedState || city.stateId === selectedState);
+    citySelect.innerHTML = '<option value="">All cities</option>' +
+      cities.map(city => `<option value="${city.id}">${city.name}</option>`).join('');
+    citySelect.value = cities.some(city => city.id === current) ? current : '';
+  }
+
+  updateCategoryPageFilters();
   updatePlaceCategoryFilter();
+  updatePlaceSubcategoryFilter();
+}
+
+/** Category page: Category + Subcategory dropdowns (dynamic from Firestore). */
+function updateCategoryPageFilters() {
+  const parentSelect = document.getElementById('filter-category-parent');
+  const subSelect = document.getElementById('filter-category-sub');
+  if (!parentSelect || !subSelect) return;
+
+  const parents = hierarchyParents();
+
+  const currentParent = parentSelect.value;
+  parentSelect.innerHTML = '<option value="">All categories</option>' +
+    parents.map(cat => {
+      const value = cat.code || cat.id;
+      return `<option value="${escapeAttr(value)}">${escapeHtml(categoryDisplayName(cat))}</option>`;
+    }).join('');
+
+  if (currentParent && parents.some(cat => cat.code === currentParent || cat.id === currentParent)) {
+    parentSelect.value = currentParent;
+  } else {
+    parentSelect.value = '';
+  }
+  updateCategorySubFilter();
+}
+
+function resolveSelectedParentCategory() {
+  const value = document.getElementById('filter-category-parent')?.value || '';
+  if (!value) return null;
+  return (state.bundle.categories || []).find(cat => cat.code === value || cat.id === value) || null;
+}
+
+function updateCategorySubFilter() {
+  const subSelect = document.getElementById('filter-category-sub');
+  if (!subSelect) return;
+  const parent = resolveSelectedParentCategory();
+  const current = subSelect.value;
+  if (!parent) {
+    subSelect.innerHTML = '<option value="">All subcategories</option>';
+    subSelect.value = '';
+    subSelect.disabled = true;
+    return;
+  }
+  const children = getChildCategories(state.bundle.categories, parent.id)
+    .concat(
+      (state.bundle.categories || []).filter(cat =>
+        String(cat.parentId || '') === String(parent.id) &&
+        (cat.status === 'inactive' || cat.active === false)
+      )
+    )
+    .filter((cat, index, arr) => arr.findIndex(item => item.id === cat.id) === index)
+    .sort((a, b) => (a.displayOrder ?? a.order ?? 0) - (b.displayOrder ?? b.order ?? 0));
+
+  subSelect.disabled = false;
+  subSelect.innerHTML = '<option value="">All subcategories</option>' +
+    children.map(cat => `<option value="${escapeAttr(cat.code || cat.id)}">${escapeHtml(categoryDisplayName(cat))}</option>`).join('');
+  subSelect.value = children.some(cat => cat.code === current || cat.id === current) ? current : '';
 }
 
 function updatePlaceCategoryFilter() {
-  const cityId = document.getElementById('filter-place-city')?.value || '';
   const select = document.getElementById('filter-place-category');
   if (!select) return;
   const current = select.value;
-  const categories = state.bundle.categories.filter(category => !cityId || category.cityId === cityId);
-  select.innerHTML = '<option value="">All categories</option>' +
-    categories.map(category => `<option value="${category.id}">${cityName(category.cityId)} · ${category.title}</option>`).join('');
-  select.value = current;
+  const parents = hierarchyParents();
+  select.innerHTML = '<option value="">All</option>' +
+    parents.map(category => `<option value="${category.id}">${escapeHtml(categoryDisplayName(category))}</option>`).join('');
+  select.value = parents.some(category => category.id === current) ? current : '';
+}
+
+function updatePlaceSubcategoryFilter() {
+  const parentId = document.getElementById('filter-place-category')?.value || '';
+  const select = document.getElementById('filter-place-subcategory');
+  if (!select) return;
+  const current = select.value;
+  const children = parentId ? getChildCategories(state.bundle.categories, parentId) : [];
+  select.innerHTML = '<option value="">All</option>' +
+    children.map(category => `<option value="${category.id}">${escapeHtml(categoryDisplayName(category))}</option>`).join('');
+  select.value = children.some(category => category.id === current) ? current : '';
+  select.disabled = !parentId;
 }
 
 function renderDashboard() {
@@ -183,36 +319,129 @@ function renderCities() {
 }
 
 function renderCategories() {
-  const cityFilter = document.getElementById('filter-category-city')?.value || '';
-  const rows = state.bundle.categories.filter(row => !cityFilter || row.cityId === cityFilter);
-  const body = document.getElementById('table-categories');
-  body.innerHTML = rows.map(row => `
-    <tr>
-      <td>${escapeHtml(row.title)}</td>
-      <td>${escapeHtml(row.type)}</td>
-      <td>${escapeHtml(cityName(row.cityId))}</td>
-      <td>${row.order ?? ''}</td>
-      <td class="row-actions">
-        <button type="button" data-edit="categories" data-id="${row.id}">Edit</button>
-        <button type="button" data-delete="categories" data-id="${row.id}">Delete</button>
-      </td>
-    </tr>
-  `).join('') || `<tr><td colspan="5">No categories yet.</td></tr>`;
+  const search = (document.getElementById('filter-category-search')?.value || '').trim().toLowerCase();
+  const statusFilter = document.getElementById('filter-category-status')?.value || '';
+  const selectedParent = resolveSelectedParentCategory();
+  const selectedSubValue = document.getElementById('filter-category-sub')?.value || '';
+  const tree = document.getElementById('category-tree');
+  let parents = (state.bundle.categories || [])
+    .filter(isParentCategory)
+    .sort((a, b) => (a.displayOrder ?? a.order ?? 0) - (b.displayOrder ?? b.order ?? 0));
+
+  if (selectedParent) {
+    parents = parents.filter(cat => cat.id === selectedParent.id);
+  }
+
+  const matches = (cat) => {
+    if (statusFilter === 'active' && cat.status === 'inactive') return false;
+    if (statusFilter === 'inactive' && cat.status !== 'inactive' && cat.active !== false) return false;
+    if (selectedSubValue && Number(cat.level) === 2) {
+      if (cat.code !== selectedSubValue && cat.id !== selectedSubValue) return false;
+    }
+    if (!search) return true;
+    const hay = `${categoryDisplayName(cat)} ${cat.code || ''} ${cat.slug || ''}`.toLowerCase();
+    return hay.includes(search);
+  };
+
+  // Keep parents expanded by default so hierarchy is obvious.
+  parents.forEach(parent => expandedParents.add(parent.id));
+
+  tree.innerHTML = parents.map(parent => {
+    let children = (state.bundle.categories || [])
+      .filter(cat =>
+        String(cat.parentId || '') === String(parent.id) &&
+        !isParentCategory(cat) &&
+        !isLegacyCityCategory(cat)
+      )
+      .sort((a, b) => (a.displayOrder ?? a.order ?? 0) - (b.displayOrder ?? b.order ?? 0));
+
+    if (selectedSubValue) {
+      children = children.filter(cat => cat.code === selectedSubValue || cat.id === selectedSubValue);
+    }
+
+    const parentVisible = matches(parent) || children.some(matches);
+    if (!parentVisible) return '';
+
+    const open = expandedParents.has(parent.id) || Boolean(search) || Boolean(selectedParent) || Boolean(selectedSubValue);
+    const status = parent.status === 'inactive' || parent.active === false ? 'inactive' : 'active';
+    const childRows = children.filter(matches).map(child => {
+      const childStatus = child.status === 'inactive' || child.active === false ? 'inactive' : 'active';
+      return `
+        <div class="cat-child">
+          <div class="cat-child-info">
+            <strong>${escapeHtml(categoryDisplayName(child))}</strong>
+            <span class="cat-meta">order ${child.displayOrder ?? child.order ?? ''}</span>
+            <span class="cat-badge ${childStatus}">${childStatus}</span>
+          </div>
+          <span class="row-actions">
+            <button type="button" data-edit="categories" data-id="${child.id}">Edit</button>
+            <button type="button" data-toggle-status="categories" data-id="${child.id}">${childStatus === 'active' ? 'Deactivate' : 'Activate'}</button>
+            <button type="button" data-delete="categories" data-id="${child.id}">Delete</button>
+          </span>
+        </div>`;
+    }).join('') || `<div class="cat-empty">No subcategories yet. Local Market can stay empty.</div>`;
+
+    return `
+      <div class="cat-parent ${open ? 'open' : ''}" data-parent-id="${parent.id}">
+        <div class="cat-parent-head" data-toggle-parent="${parent.id}">
+          <div class="cat-parent-info">
+            <span class="cat-chevron">${open ? '▼' : '▶'}</span>
+            <strong>${escapeHtml(categoryDisplayName(parent))}</strong>
+            <span class="cat-meta">order ${parent.displayOrder ?? parent.order ?? ''} · ${children.length} sub</span>
+            <span class="cat-badge ${status}">${status}</span>
+          </div>
+          <span class="row-actions" onclick="event.stopPropagation()">
+            <button type="button" data-edit="categories" data-id="${parent.id}">Edit</button>
+            <button type="button" data-add-child="${parent.id}">Add subcategory</button>
+            <button type="button" data-toggle-status="categories" data-id="${parent.id}">${status === 'active' ? 'Deactivate' : 'Activate'}</button>
+          </span>
+        </div>
+        <div class="cat-children">${childRows}</div>
+      </div>`;
+  }).join('') || `<p class="panel-sub">No hierarchy categories yet. Use Seed → “Migrate category hierarchy (safe)”.</p>`;
+
+  const legacyBody = document.getElementById('table-legacy-categories');
+  if (legacyBody) {
+    const legacy = (state.bundle.categories || []).filter(isLegacyCityCategory);
+    legacyBody.innerHTML = legacy.map(row => `
+      <tr>
+        <td>${escapeHtml(row.title || row.name || '')}</td>
+        <td>${escapeHtml(row.type || '')}</td>
+        <td>${escapeHtml(cityName(row.cityId))}</td>
+        <td>${row.status === 'inactive' || row.active === false ? 'inactive' : 'active'}</td>
+        <td>${escapeHtml(row.id)}</td>
+      </tr>
+    `).join('') || `<tr><td colspan="5">No legacy categories.</td></tr>`;
+  }
 }
 
 function renderPlaces() {
+  const stateFilter = document.getElementById('filter-place-state')?.value || '';
   const cityFilter = document.getElementById('filter-place-city')?.value || '';
   const categoryFilter = document.getElementById('filter-place-category')?.value || '';
-  const rows = state.bundle.places.filter(row =>
-    (!cityFilter || row.cityId === cityFilter) &&
-    (!categoryFilter || row.categoryId === categoryFilter)
-  ).slice(0, 500);
+  const subcategoryFilter = document.getElementById('filter-place-subcategory')?.value || '';
+  const statusFilter = document.getElementById('filter-place-status')?.value || '';
+  const cityIds = new Set(
+    state.bundle.cities
+      .filter(city => !stateFilter || city.stateId === stateFilter)
+      .map(city => city.id)
+  );
+  const rows = state.bundle.places.filter(row => {
+    if (stateFilter && !cityIds.has(row.cityId)) return false;
+    if (cityFilter && row.cityId !== cityFilter) return false;
+    if (categoryFilter && row.categoryId !== categoryFilter) return false;
+    if (subcategoryFilter && row.subcategoryId !== subcategoryFilter) return false;
+    if (statusFilter === 'active' && row.active === false) return false;
+    if (statusFilter === 'inactive' && row.active !== false) return false;
+    return true;
+  }).slice(0, 500);
   const body = document.getElementById('table-places');
   body.innerHTML = rows.map(row => `
     <tr>
       <td>${row.photoUrl ? `<img class="thumb" src="${escapeAttr(row.photoUrl)}" alt="">` : '—'}</td>
       <td>${escapeHtml(row.name)}</td>
-      <td>${escapeHtml(categoryLabel(row.categoryId))}</td>
+      <td>${escapeHtml(row.categoryName || categoryLabel(row.categoryId))}</td>
+      <td>${escapeHtml(row.subcategoryName || (row.subcategoryId ? categoryLabel(row.subcategoryId) : '—'))}</td>
       <td>${escapeHtml(cityName(row.cityId))}</td>
       <td>${row.active === false ? 'No' : 'Yes'}</td>
       <td class="row-actions">
@@ -220,7 +449,7 @@ function renderPlaces() {
         <button type="button" data-delete="places" data-id="${row.id}">Delete</button>
       </td>
     </tr>
-  `).join('') || `<tr><td colspan="6">No places yet.</td></tr>`;
+  `).join('') || `<tr><td colspan="7">No places yet.</td></tr>`;
 }
 
 function renderCurrentView() {
@@ -272,25 +501,32 @@ function filtersToText(filters) {
 }
 
 async function openModal(collectionName, row = null) {
-  let editingRow = row;
-  if (!editingRow) {
+  const isNew = !row || row.id == null || String(row.id).trim() === '';
+  let editingRow = row ? { ...row } : {};
+  if (isNew) {
     // For new records, always take max(existing)+1 from live Firestore data.
     setStatus(globalStatus, `Allocating next ${collectionName.slice(0, -1)} id…`, '');
     try {
       await refreshBundle();
       const nextId = await allocateNextId(collectionName, state.bundle[collectionName] || []);
-      editingRow = { id: nextId };
+      editingRow = { ...editingRow, id: nextId };
       setStatus(globalStatus, `Next ${collectionName.slice(0, -1)} id: ${nextId}`, 'ok');
     } catch (error) {
       const nextId = nextNumericId(collectionName, state.bundle[collectionName] || []);
-      editingRow = { id: nextId };
+      editingRow = { ...editingRow, id: nextId };
       setStatus(globalStatus, error.message || `Using local next id ${nextId}`, 'error');
     }
   }
-  state.editing = { collectionName, row: row ? row : null, assignedId: editingRow.id };
-  modalTitle.textContent = row ? `Edit ${collectionName.slice(0, -1)}` : `Add ${collectionName.slice(0, -1)}`;
-  modalForm.innerHTML = buildFormFields(collectionName, row ? row : { id: editingRow.id });
+  state.editing = { collectionName, row: isNew ? null : row, assignedId: editingRow.id };
+  const singularLabels = { categories: 'category', cities: 'city', places: 'place', states: 'state' };
+  const singular = singularLabels[collectionName] || collectionName;
+  modalTitle.textContent = isNew
+    ? (collectionName === 'categories' ? 'Add subcategory' : `Add ${singular}`)
+    : `Edit ${singular}`;
+  modalForm.innerHTML = buildFormFields(collectionName, editingRow);
   modalRoot.hidden = false;
+  if (collectionName === 'categories') wireCategoryModalHelpers();
+  if (collectionName === 'places') wirePlaceModalHelpers();
 }
 
 function closeModal() {
@@ -341,52 +577,118 @@ function buildFormFields(collectionName, row) {
   }
   if (collectionName === 'categories') {
     const idValue = previewId('categories', row);
-    const cityOptions = state.bundle.cities.map(item =>
-      `<option value="${item.id}" ${item.id === row.cityId ? 'selected' : ''}>${escapeHtml(item.name)} (${escapeHtml(item.id)})</option>`
+    const isExistingCategory = Boolean(row?.id && (state.bundle.categories || []).some(item => item.id === row.id));
+    const isParentEdit = isExistingCategory && isParentCategory(row);
+    const parents = hierarchyParents();
+    const selectedParentId = row.parentId || parents[0]?.id || '';
+    const selectedParent = parents.find(item => item.id === selectedParentId) || parents[0];
+    const parentCode = selectedParent?.code || 'FOOD';
+    const presets = SUBCATEGORY_PRESETS[parentCode] || [];
+    const nameValue = row.name || row.title || '';
+    const matchedPreset = presets.find(item =>
+      item.code === row.code || item.slug === row.slug || item.name.toLowerCase() === nameValue.toLowerCase()
+    );
+    const parentOptions = parents.map(item =>
+      `<option value="${item.id}" ${item.id === selectedParentId ? 'selected' : ''}>${escapeHtml(categoryDisplayName(item))}</option>`
     ).join('');
+    const presetOptions = [
+      `<option value="">Custom subcategory…</option>`,
+      ...presets.map(item =>
+        `<option value="${escapeAttr(item.code)}" ${matchedPreset?.code === item.code ? 'selected' : ''}>${escapeHtml(item.name)}</option>`
+      )
+    ].join('');
+
+    if (isParentEdit) {
+      return `
+        <label>Id * (auto) <input name="id" value="${escapeAttr(idValue)}" readonly required></label>
+        <input type="hidden" name="level" value="1"/>
+        <input type="hidden" name="parentId" value=""/>
+        <input type="hidden" name="typeCode" value="${escapeAttr(row.code || '')}"/>
+        <label>Parent category <input value="${escapeAttr(categoryDisplayName(row))}" readonly></label>
+        <label>Name * <input name="name" id="category-name" value="${escapeAttr(nameValue)}" required></label>
+        <label>Slug * <input name="slug" id="category-slug" value="${escapeAttr(row.slug || '')}" readonly required></label>
+        <label>Code * <input name="code" id="category-code" value="${escapeAttr(row.code || '')}" readonly required></label>
+        <label>Display order * <input name="displayOrder" type="number" value="${escapeAttr(row.displayOrder ?? row.order ?? 1)}" required></label>
+        <label>Status *
+          <select name="status" required>
+            <option value="active" ${row.status !== 'inactive' && row.active !== false ? 'selected' : ''}>active</option>
+            <option value="inactive" ${row.status === 'inactive' || row.active === false ? 'selected' : ''}>inactive</option>
+          </select>
+        </label>
+        <label class="full">Subtitle <input name="subtitle" value="${escapeAttr(row.subtitle || '')}"></label>
+        <label class="full">Tile image URL/path <input name="tileImage" value="${escapeAttr(row.tileImage || '')}"></label>
+        <p class="panel-sub" style="grid-column:1/-1;margin:0">Parent categories are fixed. Edit display settings only.</p>
+      `;
+    }
+
     return `
+      <p class="panel-sub full" style="margin:0 0 4px">Flow: choose parent (e.g. Food) → choose subcategory (e.g. Cafe) → fill details → Save to Firestore.</p>
       <label>Id * (auto) <input name="id" value="${escapeAttr(idValue)}" readonly required></label>
-      <label>City * <select name="cityId" required><option value="">Select a city</option>${cityOptions}</select></label>
-      <label>Type * <input name="type" value="${escapeAttr(row.type || 'food')}" placeholder="food|stay|market|visit|..." required></label>
-      <label>Title * <input name="title" value="${escapeAttr(row.title || '')}" required></label>
-      <label class="full">Subtitle * <input name="subtitle" value="${escapeAttr(row.subtitle || '')}" required></label>
-      <label>Order * <input name="order" type="number" value="${escapeAttr(row.order ?? 1)}" required></label>
-      <label class="full">Tile image URL/path * <input name="tileImage" value="${escapeAttr(row.tileImage || '')}" required></label>
-      <label class="full">Filters * (one per line: id|Label)
-        <textarea name="filters" required>${escapeHtml(filtersToText(row.filters || [{ id: 'all', label: 'All' }]))}</textarea>
+      <input type="hidden" name="level" value="2"/>
+      <label>1. Parent category *
+        <select name="parentId" id="category-parent" required>
+          <option value="">Select parent</option>
+          ${parentOptions}
+        </select>
       </label>
-      <p class="panel-sub" style="grid-column:1/-1;margin:0">Category ids start at ${ID_SEQUENCES.categories} and increase automatically.</p>
+      <label>2. Subcategory *
+        <select id="category-preset" ${presets.length ? '' : 'disabled'}>
+          ${presetOptions}
+        </select>
+      </label>
+      <label>Subcategory name * <input name="name" id="category-name" value="${escapeAttr(nameValue)}" required placeholder="e.g. Cafe"></label>
+      <label>Slug * <input name="slug" id="category-slug" value="${escapeAttr(row.slug || slugifyName(nameValue))}" required></label>
+      <label>Code * <input name="code" id="category-code" value="${escapeAttr(row.code || (nameValue ? slugifyCode(nameValue) : ''))}" required></label>
+      <label>Display order * <input name="displayOrder" id="category-order" type="number" value="${escapeAttr(row.displayOrder ?? row.order ?? (matchedPreset?.displayOrder || 1))}" required></label>
+      <label>Status *
+        <select name="status" required>
+          <option value="active" ${row.status !== 'inactive' && row.active !== false ? 'selected' : ''}>active</option>
+          <option value="inactive" ${row.status === 'inactive' || row.active === false ? 'selected' : ''}>inactive</option>
+        </select>
+      </label>
+      <label class="full">Subtitle <input name="subtitle" value="${escapeAttr(row.subtitle || '')}" placeholder="Optional short description"></label>
+      <label class="full">Tile image URL/path <input name="tileImage" value="${escapeAttr(row.tileImage || '')}" placeholder="Optional image path"></label>
+      <p class="panel-sub" style="grid-column:1/-1;margin:0">Example: Parent = Food, Subcategory = Cafe. Saved under Food in Firestore.</p>
     `;
   }
   const idValue = previewId('places', row);
   const cityOptions = state.bundle.cities.map(item =>
-    `<option value="${item.id}" ${item.id === row.cityId ? 'selected' : ''}>${escapeHtml(item.name)} (${escapeHtml(item.id)})</option>`
+    `<option value="${item.id}" ${item.id === row.cityId ? 'selected' : ''}>${escapeHtml(item.name)}</option>`
   ).join('');
-  const categoryOptions = state.bundle.categories.map(item =>
-    `<option value="${item.id}" ${item.id === row.categoryId ? 'selected' : ''}>${escapeHtml(cityName(item.cityId) + ' · ' + item.title)} (${escapeHtml(item.id)})</option>`
+  const parentOptions = hierarchyParents().map(item =>
+    `<option value="${item.id}" ${item.id === row.categoryId ? 'selected' : ''}>${escapeHtml(categoryDisplayName(item))}</option>`
   ).join('');
+  const selectedParent = row.categoryId || '';
+  const childOptions = getChildCategories(state.bundle.categories, selectedParent).map(item =>
+    `<option value="${item.id}" ${item.id === row.subcategoryId ? 'selected' : ''}>${escapeHtml(categoryDisplayName(item))}</option>`
+  ).join('');
+  const parentNeedsSub = selectedParent
+    ? getChildCategories(state.bundle.categories, selectedParent).length > 0
+    : false;
   return `
+    <p class="panel-sub full" style="margin:0 0 4px">Flow: City → Parent (Food) → Subcategory (Cafe) → place details → Save to Firestore.</p>
     <label>Id * (auto) <input name="id" value="${escapeAttr(idValue)}" readonly required></label>
-    <label>Name * <input name="name" value="${escapeAttr(row.name || '')}" required></label>
-    <label>City * <select name="cityId" required><option value="">Select a city</option>${cityOptions}</select></label>
-    <label>Category * <select name="categoryId" required><option value="">Select a category</option>${categoryOptions}</select></label>
-    <label>Type label * <input name="type" value="${escapeAttr(row.type || '')}" required></label>
-    <label>Rating * <input name="rating" value="${escapeAttr(row.rating || '')}" required></label>
+    <label>1. City * <select name="cityId" required><option value="">Select a city</option>${cityOptions}</select></label>
+    <label>2. Parent category * <select name="categoryId" id="place-category-id" required><option value="">Select parent</option>${parentOptions}</select></label>
+    <label>3. Subcategory <select name="subcategoryId" id="place-subcategory-id" ${parentNeedsSub ? 'required' : ''}><option value="">${parentNeedsSub ? 'Select subcategory' : 'None (optional for Local Market)'}</option>${childOptions}</select></label>
+    <label>Place name * <input name="name" value="${escapeAttr(row.name || '')}" required placeholder="e.g. Cafe Coffee Day"></label>
+    <label>Type label * <input name="type" id="place-type-label" value="${escapeAttr(row.type || row.subcategoryName || row.categoryName || '')}" required placeholder="Usually matches subcategory"></label>
+    <label>Rating * <input name="rating" value="${escapeAttr(row.rating || 'Safar guide')}" required></label>
+    <label>Order * <input name="order" type="number" value="${escapeAttr(row.order ?? 1)}" required></label>
     <label class="full">Location * <input name="location" value="${escapeAttr(row.location || '')}" required></label>
     <label class="full">Description * <textarea name="desc" required>${escapeHtml(row.desc || '')}</textarea></label>
     <label class="full">Local tip * <textarea name="tip" required>${escapeHtml(row.tip || '')}</textarea></label>
-    <label>Tags * (comma) <input name="tags" value="${escapeAttr(Array.isArray(row.tags) ? row.tags.join(', ') : (row.tags || ''))}" required></label>
-    <label>Moods * (comma) <input name="moods" value="${escapeAttr(Array.isArray(row.moods) ? row.moods.join(', ') : (row.moods || ''))}" required></label>
-    <label>Order * <input name="order" type="number" value="${escapeAttr(row.order ?? 1)}" required></label>
+    <label>Tags (comma) <input name="tags" value="${escapeAttr(Array.isArray(row.tags) ? row.tags.join(', ') : (row.tags || ''))}" placeholder="e.g. cafe, coffee"></label>
+    <label>Moods (comma) <input name="moods" value="${escapeAttr(Array.isArray(row.moods) ? row.moods.join(', ') : (row.moods || ''))}" placeholder="e.g. relaxing, family"></label>
     <label>Active *
       <select name="active" required>
         <option value="true" ${row.active !== false ? 'selected' : ''}>Yes</option>
         <option value="false" ${row.active === false ? 'selected' : ''}>No</option>
       </select>
     </label>
-    <label class="full">Photo URL/path * <input name="photoUrl" value="${escapeAttr(row.photoUrl || '')}" placeholder="Required unless you upload a photo"></label>
-    <label class="full">Upload new photo <input name="photoFile" type="file" accept="image/*"></label>
-    <p class="panel-sub" style="grid-column:1/-1;margin:0">Provide a photo URL/path or upload a photo (at least one is required). Place ids start at ${ID_SEQUENCES.places}.</p>
+    <label class="full">Photo URL/path <input name="photoUrl" value="${escapeAttr(row.photoUrl || '')}" placeholder="URL/path or upload below"></label>
+    <label class="full">Upload photo <input name="photoFile" type="file" accept="image/*"></label>
+    <p class="panel-sub" style="grid-column:1/-1;margin:0">Provide a photo URL or upload. Local Market can skip subcategory.</p>
   `;
 }
 
@@ -492,48 +794,135 @@ async function saveModal(event) {
         active: data.active !== 'false'
       });
     } else if (collectionName === 'categories') {
-      requireFilled([
-        [data.cityId, 'City'],
-        [data.type, 'Type'],
-        [data.title, 'Title'],
-        [data.subtitle, 'Subtitle'],
-        [data.order, 'Order'],
-        [data.tileImage, 'Tile image URL/path'],
-        [data.filters, 'Filters']
-      ]);
+      const existing = row ? state.bundle.categories.find(item => item.id === row.id) : null;
+      const editingParent = existing && isParentCategory(existing);
+      if (!existing && Number(data.level || 2) === 1) {
+        throw new Error('Parent categories are fixed. You can only add subcategories.');
+      }
+      const level = editingParent ? 1 : 2;
+      const name = requireText(data.name, 'Subcategory name').replace(/\s+/g, ' ');
+      const slug = requireText(data.slug || slugifyName(name), 'Slug').trim();
+      const code = requireText(data.code || slugifyCode(name), 'Code').trim().toUpperCase();
+      let parentId = level === 2 ? requireText(data.parentId, 'Parent category') : null;
+      const parent = parentId
+        ? state.bundle.categories.find(item => item.id === parentId)
+        : null;
+      if (level === 2 && !parent) {
+        throw new Error('Select a valid parent category (Food, Stay, Local Market, or Must Visit).');
+      }
+      const displayOrder = Number(data.displayOrder || data.order || 0);
+      const status = data.status === 'inactive' ? 'inactive' : 'active';
+      requireFilled([[String(displayOrder || ''), 'Display order'], [data.status, 'Status']]);
+
+      const siblings = (state.bundle.categories || []).filter(item =>
+        item.id !== id &&
+        String(item.parentId || '') === String(parentId || '') &&
+        !isLegacyCityCategory(item) &&
+        !isParentCategory(item)
+      );
+      if (siblings.some(item => normalizeUniqueName(item.name || item.title) === normalizeUniqueName(name))) {
+        throw new Error(`Subcategory "${name}" already exists under ${categoryDisplayName(parent)}.`);
+      }
+      if (siblings.some(item => String(item.code || '').toUpperCase() === code)) {
+        throw new Error(`Code "${code}" already exists under ${categoryDisplayName(parent)}.`);
+      }
+
+      const type = level === 1
+        ? (existing?.type || slug)
+        : (parent.type || parent.slug || slug);
+      const nowIso = new Date().toISOString();
+
       await upsertDoc('categories', id, {
-        cityId: requireText(data.cityId, 'City'),
-        type: requireText(data.type, 'Type').trim(),
-        title: requireText(data.title, 'Title').trim(),
-        subtitle: requireText(data.subtitle, 'Subtitle').trim(),
-        order: Number(data.order || 0),
-        tileImage: requireText(data.tileImage, 'Tile image URL/path').trim(),
-        filters: parseFilters(data.filters)
+        name,
+        title: name,
+        slug,
+        code,
+        type,
+        parentId: level === 2 ? parentId : null,
+        level,
+        status,
+        active: status === 'active',
+        displayOrder,
+        order: displayOrder,
+        subtitle: String(data.subtitle || '').trim(),
+        tileImage: String(data.tileImage || '').trim(),
+        cityId: null,
+        filters: level === 1 ? (existing?.filters || [{ id: 'all', label: 'All' }]) : [],
+        updatedAt: nowIso,
+        createdAt: existing?.createdAt || nowIso
       });
+
+      if (level === 2 && parentId) {
+        const projected = state.bundle.categories.map(item =>
+          item.id === id
+            ? { ...item, name, slug, code, status, active: status === 'active', parentId, level: 2 }
+            : item
+        );
+        if (!projected.some(item => item.id === id)) {
+          projected.push({ id, name, slug, code, parentId, status, active: status === 'active', level: 2 });
+        }
+        const childFilters = projected
+          .filter(item => String(item.parentId || '') === String(parentId) && item.status !== 'inactive' && item.active !== false)
+          .sort((a, b) => (a.displayOrder ?? a.order ?? 0) - (b.displayOrder ?? b.order ?? 0))
+          .map(child => ({
+            id: child.slug || slugifyName(child.name),
+            label: categoryDisplayName(child)
+          }));
+        await upsertDoc('categories', parentId, {
+          filters: [{ id: 'all', label: 'All' }, ...childFilters],
+          updatedAt: nowIso
+        });
+      }
     } else if (collectionName === 'places') {
       requireFilled([
-        [data.name, 'Name'],
+        [data.name, 'Place name'],
         [data.cityId, 'City'],
-        [data.categoryId, 'Category'],
+        [data.categoryId, 'Parent category'],
         [data.type, 'Type label'],
         [data.rating, 'Rating'],
         [data.location, 'Location'],
         [data.desc, 'Description'],
         [data.tip, 'Local tip'],
-        [data.tags, 'Tags'],
-        [data.moods, 'Moods'],
         [data.order, 'Order'],
         [data.active, 'Active']
       ]);
+      const parent = state.bundle.categories.find(item => item.id === data.categoryId);
+      if (!parent || !isParentCategory(parent)) {
+        throw new Error('Select a valid parent category (Food, Stay, Local Market, or Must Visit).');
+      }
+      const children = (state.bundle.categories || []).filter(item =>
+        String(item.parentId || '') === String(parent.id) &&
+        item.status !== 'inactive' &&
+        item.active !== false
+      );
+      const subcategoryId = String(data.subcategoryId || '').trim() || null;
+      if (children.length && !subcategoryId) {
+        throw new Error(`Select a subcategory under ${categoryDisplayName(parent)} (e.g. Cafe).`);
+      }
+      const child = subcategoryId
+        ? state.bundle.categories.find(item => item.id === subcategoryId)
+        : null;
+      if (subcategoryId && (!child || String(child.parentId) !== String(parent.id))) {
+        throw new Error('Subcategory does not belong to the selected parent category.');
+      }
+
       let photoUrl = String(data.photoUrl || '').trim();
       const fileInput = modalForm.querySelector('[name="photoFile"]');
       const file = fileInput?.files?.[0];
       if (file) photoUrl = await maybeUploadPhoto(file, id);
-      photoUrl = requireText(photoUrl, 'Photo URL/path (or upload a photo)');
+      if (!photoUrl) {
+        throw new Error('Provide a photo URL/path or upload a photo.');
+      }
+      const nowIso = new Date().toISOString();
       await upsertDoc('places', id, {
         cityId: requireText(data.cityId, 'City'),
-        categoryId: requireText(data.categoryId, 'Category'),
-        name: requireText(data.name, 'Name').trim(),
+        categoryId: parent.id,
+        categoryCode: parent.code || '',
+        categoryName: categoryDisplayName(parent),
+        subcategoryId: child ? child.id : null,
+        subcategoryCode: child ? (child.code || '') : null,
+        subcategoryName: child ? categoryDisplayName(child) : null,
+        name: requireText(data.name, 'Place name').trim(),
         type: requireText(data.type, 'Type label').trim(),
         tags: parseList(data.tags),
         rating: requireText(data.rating, 'Rating').trim(),
@@ -543,13 +932,16 @@ async function saveModal(event) {
         moods: parseList(data.moods),
         photoUrl,
         order: Number(data.order || 0),
-        active: data.active !== 'false'
+        active: data.active !== 'false',
+        updatedAt: nowIso,
+        createdAt: row?.createdAt || nowIso
       });
     }
     closeModal();
     await refreshBundle();
     renderCurrentView();
-    setStatus(globalStatus, `Saved ${collectionName.slice(0, -1)} “${id}”.`, 'ok');
+    const savedLabel = collectionName === 'categories' ? 'subcategory' : collectionName.slice(0, -1);
+    setStatus(globalStatus, `Saved ${savedLabel} “${id}” to Firestore.`, 'ok');
   } catch (error) {
     console.error(error);
     setStatus(globalStatus, error.message || 'Save failed', 'error');
@@ -561,6 +953,31 @@ async function deleteRow(collectionName, id) {
     setStatus(globalStatus, 'Configure firebase-config.js before deleting.', 'error');
     return;
   }
+  if (collectionName === 'categories') {
+    const cat = state.bundle.categories.find(item => item.id === id);
+    if (cat && (Number(cat.level) === 1 || (!cat.parentId && !isLegacyCityCategory(cat)))) {
+      setStatus(globalStatus, 'Parent categories cannot be deleted. Deactivate instead if needed.', 'error');
+      return;
+    }
+    const linked = placesUsingCategory(id);
+    if (linked.length) {
+      setStatus(
+        globalStatus,
+        `Cannot delete category ${id}: ${linked.length} place(s) still linked. Reassign or deactivate those places first.`,
+        'error'
+      );
+      return;
+    }
+    const children = (state.bundle.categories || []).filter(item => String(item.parentId || '') === String(id));
+    if (children.length) {
+      setStatus(
+        globalStatus,
+        `Cannot delete: ${children.length} subcategory(ies) exist. Delete or move children first.`,
+        'error'
+      );
+      return;
+    }
+  }
   if (!confirm(`Delete ${collectionName} / ${id}?`)) return;
   try {
     await removeDoc(collectionName, id);
@@ -569,6 +986,174 @@ async function deleteRow(collectionName, id) {
     setStatus(globalStatus, `Deleted ${id}.`, 'ok');
   } catch (error) {
     setStatus(globalStatus, error.message || 'Delete failed', 'error');
+  }
+}
+
+async function toggleCategoryStatus(id) {
+  if (!firebaseReady) {
+    setStatus(globalStatus, 'Configure firebase-config.js before updating.', 'error');
+    return;
+  }
+  const row = state.bundle.categories.find(item => item.id === id);
+  if (!row) return;
+  const next = row.status === 'inactive' || row.active === false ? 'active' : 'inactive';
+  try {
+    await upsertDoc('categories', id, {
+      status: next,
+      active: next === 'active',
+      updatedAt: new Date().toISOString()
+    });
+    await refreshBundle();
+    renderCurrentView();
+    setStatus(globalStatus, `Category ${id} is now ${next}.`, 'ok');
+  } catch (error) {
+    setStatus(globalStatus, error.message || 'Status update failed', 'error');
+  }
+}
+
+function wireCategoryModalHelpers() {
+  const parentSelect = modalForm.querySelector('#category-parent');
+  const presetSelect = modalForm.querySelector('#category-preset');
+  const name = modalForm.querySelector('#category-name');
+  const slug = modalForm.querySelector('#category-slug');
+  const code = modalForm.querySelector('#category-code');
+  const order = modalForm.querySelector('#category-order');
+  if (!parentSelect || !presetSelect) return; // parent edit form
+
+  const fillFromPreset = (preset) => {
+    if (!preset) return;
+    if (name) name.value = preset.name;
+    if (slug) {
+      slug.value = preset.slug;
+      slug.dataset.touched = '1';
+    }
+    if (code) {
+      code.value = preset.code;
+      code.dataset.touched = '1';
+    }
+    if (order && preset.displayOrder != null) order.value = String(preset.displayOrder);
+  };
+
+  const refreshPresets = () => {
+    const parent = state.bundle.categories.find(item => item.id === parentSelect.value);
+    const parentCode = parent?.code || '';
+    const presets = SUBCATEGORY_PRESETS[parentCode] || [];
+    const current = presetSelect.value;
+    presetSelect.disabled = false;
+    presetSelect.innerHTML = `<option value="">Custom subcategory…</option>` +
+      presets.map(item =>
+        `<option value="${escapeAttr(item.code)}">${escapeHtml(item.name)}</option>`
+      ).join('');
+    if (current && presets.some(item => item.code === current)) {
+      presetSelect.value = current;
+      fillFromPreset(presets.find(item => item.code === current));
+    } else {
+      presetSelect.value = '';
+    }
+  };
+
+  parentSelect.addEventListener('change', () => {
+    refreshPresets();
+  });
+  presetSelect.addEventListener('change', () => {
+    const parent = state.bundle.categories.find(item => item.id === parentSelect.value);
+    const presets = SUBCATEGORY_PRESETS[parent?.code || ''] || [];
+    const preset = presets.find(item => item.code === presetSelect.value);
+    if (preset) fillFromPreset(preset);
+  });
+
+  name?.addEventListener('input', () => {
+    name.dataset.touched = '1';
+    if (presetSelect) presetSelect.value = '';
+    if (!slug || slug.dataset.touched === '1') {
+      // still update code/slug if not manually locked
+    }
+    if (slug && slug.dataset.touched !== '1') slug.value = slugifyName(name.value);
+    if (code && code.dataset.touched !== '1') code.value = slugifyCode(name.value);
+  });
+  slug?.addEventListener('input', () => { slug.dataset.touched = '1'; });
+  code?.addEventListener('input', () => { code.dataset.touched = '1'; });
+
+  refreshPresets();
+  // If opened from "Add subcategory" under a parent, keep that parent and suggest first unused preset.
+  if (parentSelect.value) {
+    const parent = state.bundle.categories.find(item => item.id === parentSelect.value);
+    const presets = SUBCATEGORY_PRESETS[parent?.code || ''] || [];
+    const existingCodes = new Set(
+      (state.bundle.categories || [])
+        .filter(item => String(item.parentId || '') === String(parentSelect.value))
+        .map(item => String(item.code || '').toUpperCase())
+    );
+    const firstFree = presets.find(item => !existingCodes.has(item.code));
+    if (firstFree && !name?.value) {
+      presetSelect.value = firstFree.code;
+      fillFromPreset(firstFree);
+    }
+  }
+}
+
+function wirePlaceModalHelpers() {
+  const categorySelect = modalForm.querySelector('#place-category-id');
+  const subcategorySelect = modalForm.querySelector('#place-subcategory-id');
+  const typeLabel = modalForm.querySelector('#place-type-label');
+  if (!categorySelect || !subcategorySelect) return;
+
+  const refreshSubs = () => {
+    const parentId = categorySelect.value;
+    const children = (state.bundle.categories || [])
+      .filter(item =>
+        String(item.parentId || '') === String(parentId) &&
+        item.status !== 'inactive' &&
+        item.active !== false
+      )
+      .sort((a, b) => (a.displayOrder ?? a.order ?? 0) - (b.displayOrder ?? b.order ?? 0));
+    const current = subcategorySelect.value;
+    const parent = state.bundle.categories.find(item => item.id === parentId);
+    const optional = !children.length || parent?.code === 'MARKET';
+    subcategorySelect.innerHTML = `<option value="">${optional ? 'None (optional)' : 'Select subcategory'}</option>` +
+      children.map(item =>
+        `<option value="${item.id}">${escapeHtml(categoryDisplayName(item))}</option>`
+      ).join('');
+    subcategorySelect.value = children.some(item => item.id === current) ? current : '';
+    subcategorySelect.required = !optional;
+  };
+
+  categorySelect.addEventListener('change', () => {
+    refreshSubs();
+    const parent = state.bundle.categories.find(item => item.id === categorySelect.value);
+    if (parent && typeLabel && !subcategorySelect.value) {
+      typeLabel.value = categoryDisplayName(parent);
+    }
+  });
+  subcategorySelect.addEventListener('change', () => {
+    const child = state.bundle.categories.find(item => item.id === subcategorySelect.value);
+    const parent = state.bundle.categories.find(item => item.id === categorySelect.value);
+    if (child && typeLabel) typeLabel.value = categoryDisplayName(child);
+    else if (parent && typeLabel) typeLabel.value = categoryDisplayName(parent);
+  });
+  refreshSubs();
+}
+
+async function runHierarchyMigration() {
+  const log = document.getElementById('seed-log');
+  if (!firebaseReady) {
+    log.textContent = 'Firebase is not configured. Fill firebase-config.js first.';
+    return;
+  }
+  if (!confirm('Run safe hierarchy migration? This upserts FOOD/STAY/MARKET/VISIT + subcategories and remaps places. No deletes.')) {
+    return;
+  }
+  log.textContent = 'Migrating category hierarchy…';
+  try {
+    const result = await migrateCategoryHierarchy(state.bundle);
+    log.textContent += `\nDone.\n${JSON.stringify(result, null, 2)}`;
+    await refreshBundle();
+    renderCurrentView();
+    setStatus(globalStatus, 'Hierarchy migration completed.', 'ok');
+  } catch (error) {
+    console.error(error);
+    log.textContent += `\nError: ${error.message}`;
+    setStatus(globalStatus, error.message, 'error');
   }
 }
 
@@ -618,6 +1203,28 @@ function bindEvents() {
     if (btn) showView(btn.dataset.view);
   });
   document.body.addEventListener('click', event => {
+    const toggleParent = event.target.closest('[data-toggle-parent]');
+    if (toggleParent) {
+      const parentId = toggleParent.dataset.toggleParent;
+      if (expandedParents.has(parentId)) expandedParents.delete(parentId);
+      else expandedParents.add(parentId);
+      renderCategories();
+      return;
+    }
+    const addChild = event.target.closest('[data-add-child]');
+    if (addChild) {
+      openModal('categories', {
+        level: 2,
+        parentId: addChild.dataset.addChild,
+        status: 'active'
+      });
+      return;
+    }
+    const toggleStatus = event.target.closest('[data-toggle-status]');
+    if (toggleStatus) {
+      toggleCategoryStatus(toggleStatus.dataset.id);
+      return;
+    }
     const createBtn = event.target.closest('[data-create]');
     if (createBtn) {
       openModal(createBtn.dataset.create);
@@ -637,16 +1244,40 @@ function bindEvents() {
     if (event.target === modalRoot) closeModal();
   });
   modalForm.addEventListener('submit', saveModal);
-  document.getElementById('filter-category-city')?.addEventListener('change', renderCategories);
-  document.getElementById('filter-place-city')?.addEventListener('change', () => {
-    updatePlaceCategoryFilter();
+  document.getElementById('filter-category-parent')?.addEventListener('change', () => {
+    updateCategorySubFilter();
+    const parent = resolveSelectedParentCategory();
+    if (parent) expandedParents.add(parent.id);
+    renderCategories();
+  });
+  document.getElementById('filter-category-sub')?.addEventListener('change', () => {
+    const parent = resolveSelectedParentCategory();
+    if (parent) expandedParents.add(parent.id);
+    renderCategories();
+  });
+  document.getElementById('filter-category-search')?.addEventListener('input', renderCategories);
+  document.getElementById('filter-category-status')?.addEventListener('change', renderCategories);
+  document.getElementById('add-subcategory-btn')?.addEventListener('click', () => {
+    openModal('categories', { level: 2, parentId: '', status: 'active' });
+  });
+  document.getElementById('filter-place-state')?.addEventListener('change', () => {
+    fillCityFilters();
     renderPlaces();
   });
-  document.getElementById('filter-place-category')?.addEventListener('change', renderPlaces);
+  document.getElementById('filter-place-city')?.addEventListener('change', () => {
+    renderPlaces();
+  });
+  document.getElementById('filter-place-category')?.addEventListener('change', () => {
+    updatePlaceSubcategoryFilter();
+    renderPlaces();
+  });
+  document.getElementById('filter-place-subcategory')?.addEventListener('change', renderPlaces);
+  document.getElementById('filter-place-status')?.addEventListener('change', renderPlaces);
   document.getElementById('seed-merge-btn').addEventListener('click', () => runSeed(false));
   document.getElementById('seed-replace-btn').addEventListener('click', () => {
     if (confirm('This deletes existing Firestore content collections, then re-seeds. Continue?')) runSeed(true);
   });
+  document.getElementById('migrate-hierarchy-btn')?.addEventListener('click', runHierarchyMigration);
   document.getElementById('reload-btn').addEventListener('click', async () => {
     await refreshBundle();
     renderCurrentView();

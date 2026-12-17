@@ -2366,8 +2366,36 @@
   function goTo(screen) {
     // Welcome is always allowed. Other screens need login or Explore mode.
     if (screen !== 'welcome' && !canUseApp()) screen = 'welcome';
-    const target = document.getElementById('screen-' + screen);
+    let target = document.getElementById('screen-' + screen);
     if (!target) return;
+    // Legacy category routes (e.g. 5555-temples) redirect to parent screens.
+    if (target.dataset.redirectTo) {
+      const redirectScreen = target.dataset.redirectTo;
+      const redirectFilter = target.dataset.redirectFilter || 'all';
+      const redirected = document.getElementById('screen-' + redirectScreen);
+      if (redirected) {
+        screen = redirectScreen;
+        target = redirected;
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        target.classList.add('active');
+        if (redirectFilter && redirectFilter !== 'all' && typeof window.setContentFilter === 'function') {
+          const chip = [...target.querySelectorAll('.filter-chip')].find(btn =>
+            (btn.getAttribute('onclick') || '').includes(`'${redirectFilter}'`) ||
+            (btn.getAttribute('onclick') || '').includes(`"${redirectFilter}"`)
+          );
+          if (chip) {
+            const parts = redirectScreen.split('-');
+            const cityId = parts[0];
+            const categoryType = parts.slice(1).join('-');
+            window.setContentFilter(chip, cityId, categoryType, redirectFilter);
+          }
+        }
+        document.title = 'Safar';
+        window.scrollTo(0, 0);
+        updateNav(screen);
+        return;
+      }
+    }
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     target.classList.add('active');
     if (screen === 'map' || screen === 'community') updateSharedCityContent();
@@ -4078,12 +4106,18 @@
     });
     document.querySelectorAll('.cat-icon').forEach(icon => {
       const label = icon.closest('.cat-item')?.querySelector('.cat-label')?.textContent.trim();
-      const screenId = icon.closest('.screen')?.id;
-      const mustVisitPhoto = label === 'Must Visit' && screenId === 'screen-home'
-        ? { src: 'assets/places/hero-mussoorie.webp', alt: 'Mountain panorama near Mussoorie' }
-        : label === 'Must Visit' && screenId === 'screen-chakrata-home'
+      const screenId = icon.closest('.screen')?.id || '';
+      const existingImg = icon.querySelector('img');
+      if (existingImg && existingImg.getAttribute('src')) {
+        return;
+      }
+      const mustVisitPhoto = label === 'Must Visit' && (screenId === 'screen-home' || screenId.endsWith('-home'))
+        ? (screenId.includes('5556') || screenId === 'screen-chakrata-home'
           ? { src: 'assets/places/hero-chakrata.webp', alt: 'Tiger Falls in Chakrata' }
-          : null;
+          : screenId.includes('5557') || screenId === 'screen-banaras-home'
+            ? { src: 'assets/places/hero-banaras.webp', alt: 'Varanasi landmark' }
+            : { src: 'assets/places/hero-mussoorie.webp', alt: 'Mountain panorama near Mussoorie' })
+        : null;
       const photo = mustVisitPhoto || CATEGORY_PHOTOS[label];
       if (photo) {
         icon.replaceChildren();
@@ -4158,8 +4192,9 @@
 
   if (!fromContent) {
     applyPlacePhotos();
-    restoreInterfaceSymbols();
   }
+  // Always restore logos / mood chips / category tile images (content homes use numeric screen ids).
+  restoreInterfaceSymbols();
 
   const planSelect = document.getElementById('plan-city-select');
   if (planSelect && CONTENT_MODE) {
