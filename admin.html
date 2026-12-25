@@ -11,11 +11,11 @@
   <div id="login-view" class="login-wrap">
     <div class="login-card">
       <h1>Safar Admin</h1>
-      <p>Sign in with a Firebase Auth email and password (Authentication → Users).</p>
+      <p>Sign in with the admin username and password.</p>
       <div id="login-config-warn" class="cfg-warn" hidden></div>
       <form id="login-form">
-        <label>Email
-          <input id="login-email" type="email" autocomplete="username" required/>
+        <label>Username
+          <input id="login-username" type="text" autocomplete="username" required/>
         </label>
         <label>Password
           <input id="login-password" type="password" autocomplete="current-password" required/>
@@ -74,72 +74,40 @@
 
         <section class="panel view" id="view-categories" hidden>
           <h1>Categories</h1>
-          <p class="panel-sub">Parent types are fixed (Food, Stay, Local Market, Must Visit). Admins can only add or manage subcategories under them.</p>
+          <p class="panel-sub">Food, Stay, Local Market, Must Visit, Temples, and more — per city.</p>
           <div class="toolbar">
-            <label>Category
-              <select id="filter-category-parent">
-                <option value="">All categories</option>
-              </select>
+            <label>Filter city
+              <select id="filter-category-city"><option value="">All cities</option></select>
             </label>
-            <label>Subcategory
-              <select id="filter-category-sub" disabled>
-                <option value="">All subcategories</option>
-              </select>
-            </label>
-            <label>Search
-              <input id="filter-category-search" type="search" placeholder="Search name or code"/>
-            </label>
-            <label>Status
-              <select id="filter-category-status">
-                <option value="">All</option>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-              </select>
-            </label>
-            <button class="btn" type="button" id="add-subcategory-btn">Add subcategory</button>
+            <button class="btn" type="button" data-create="categories">Add category</button>
           </div>
-          <div id="category-tree" class="category-tree"></div>
-          <details class="legacy-box">
-            <summary>Legacy per-city categories (read-only archive)</summary>
-            <div class="table-wrap"><table><thead><tr><th>Title</th><th>Type</th><th>City</th><th>Status</th><th>Id</th></tr></thead><tbody id="table-legacy-categories"></tbody></table></div>
-          </details>
+          <div class="table-wrap"><table><thead><tr><th>Title</th><th>Type</th><th>City</th><th>Order</th><th></th></tr></thead><tbody id="table-categories"></tbody></table></div>
         </section>
 
         <section class="panel view" id="view-places" hidden>
           <h1>Places</h1>
-          <p class="panel-sub">Place cards linked to a parent category and optional subcategory.</p>
+          <p class="panel-sub">Place cards inside each category. Upload photos to Firebase Storage.</p>
           <div class="toolbar">
-            <label>State
-              <select id="filter-place-state"><option value="">All states</option></select>
-            </label>
             <label>City
               <select id="filter-place-city"><option value="">All cities</option></select>
             </label>
-            <label>Main category
-              <select id="filter-place-category"><option value="">All</option></select>
-            </label>
-            <label>Subcategory
-              <select id="filter-place-subcategory"><option value="">All</option></select>
-            </label>
-            <label>Status
-              <select id="filter-place-status">
-                <option value="">All</option>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-              </select>
+            <label>Category
+              <select id="filter-place-category"><option value="">All categories</option></select>
             </label>
             <button class="btn" type="button" data-create="places">Add place</button>
           </div>
-          <div class="table-wrap"><table><thead><tr><th>Photo</th><th>Name</th><th>Category</th><th>Subcategory</th><th>City</th><th>Rating</th><th>Active</th><th></th></tr></thead><tbody id="table-places"></tbody></table></div>
+          <div class="table-wrap"><table><thead><tr><th>Photo</th><th>Name</th><th>Category</th><th>City</th><th>Active</th><th></th></tr></thead><tbody id="table-places"></tbody></table></div>
         </section>
 
         <section class="panel view" id="view-seed" hidden>
           <h1>Seed / Import</h1>
           <p class="panel-sub">Load the bundled local JSON into Firestore so the live site and admin share the same content.</p>
+          <div class="cfg-warn">
+            This writes to Firestore. Use “Replace existing” only when you want to wipe current remote content first.
+          </div>
           <div class="toolbar">
             <button class="btn accent" type="button" id="seed-merge-btn">Seed from local JSON (merge)</button>
             <button class="btn danger" type="button" id="seed-replace-btn">Replace existing + seed</button>
-            <button class="btn" type="button" id="migrate-hierarchy-btn">Migrate category hierarchy (safe)</button>
             <button class="btn secondary" type="button" id="reload-btn">Reload from Firestore</button>
           </div>
           <pre id="seed-log" style="white-space:pre-wrap;font-size:12px;background:#f7fafc;padding:12px;border-radius:10px;border:1px solid #d9e2ec;"></pre>
@@ -154,7 +122,7 @@
       <form id="modal-form" class="form-grid"></form>
       <div class="modal-actions">
         <button class="btn secondary" type="button" id="modal-cancel">Cancel</button>
-        <button class="btn" type="submit" form="modal-form">Save</button>
+        <button class="btn" type="submit" form="modal-form" id="modal-save">Save</button>
       </div>
     </div>
   </div>

@@ -2237,23 +2237,11 @@
       button.disabled = true;
       button.textContent = `Welcome, ${getFirstName(profile)}!`;
     }
-
-    const finishLogin = () => {
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(() => {
       clearLoginFormState();
       goTo('city');
-      installCommunityFoodRatings();
-    };
-
-    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const authReady = window.SafarFoodRatings?.ensureTravellerAuth
-      ? window.SafarFoodRatings.ensureTravellerAuth().catch((error) => {
-          console.warn('Traveller auth for ratings failed', error);
-        })
-      : Promise.resolve();
-
-    authReady.finally(() => {
-      setTimeout(finishLogin, reduceMotion ? 0 : 700);
-    });
+    }, reduceMotion ? 0 : 700);
   }
 
   function resendOtp() {
@@ -2299,11 +2287,6 @@
     }
     setExploreMode(false);
     clearLoginFormState();
-    if (window.SafarFoodRatings?.clearTravellerAuth) {
-      window.SafarFoodRatings.clearTravellerAuth().catch((error) => {
-        console.warn('Could not clear traveller auth', error);
-      });
-    }
     goTo('welcome');
   }
 
@@ -2383,36 +2366,8 @@
   function goTo(screen) {
     // Welcome is always allowed. Other screens need login or Explore mode.
     if (screen !== 'welcome' && !canUseApp()) screen = 'welcome';
-    let target = document.getElementById('screen-' + screen);
+    const target = document.getElementById('screen-' + screen);
     if (!target) return;
-    // Legacy category routes (e.g. 5555-temples) redirect to parent screens.
-    if (target.dataset.redirectTo) {
-      const redirectScreen = target.dataset.redirectTo;
-      const redirectFilter = target.dataset.redirectFilter || 'all';
-      const redirected = document.getElementById('screen-' + redirectScreen);
-      if (redirected) {
-        screen = redirectScreen;
-        target = redirected;
-        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-        target.classList.add('active');
-        if (redirectFilter && redirectFilter !== 'all' && typeof window.setContentFilter === 'function') {
-          const chip = [...target.querySelectorAll('.filter-chip')].find(btn =>
-            (btn.getAttribute('onclick') || '').includes(`'${redirectFilter}'`) ||
-            (btn.getAttribute('onclick') || '').includes(`"${redirectFilter}"`)
-          );
-          if (chip) {
-            const parts = redirectScreen.split('-');
-            const cityId = parts[0];
-            const categoryType = parts.slice(1).join('-');
-            window.setContentFilter(chip, cityId, categoryType, redirectFilter);
-          }
-        }
-        document.title = 'Safar';
-        window.scrollTo(0, 0);
-        updateNav(screen);
-        return;
-      }
-    }
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     target.classList.add('active');
     if (screen === 'map' || screen === 'community') updateSharedCityContent();
@@ -3272,9 +3227,7 @@
         icon: source.icon || '',
         title,
         type: source.type || categoryTitle,
-        rating: (Number.isFinite(Number(source.ratingScore)) && Number(source.ratingScore) > 0)
-          ? `★ ${Number(source.ratingScore).toFixed(1)}`
-          : (source.rating || 'Suggested stop'),
+        rating: source.rating || 'Suggested stop',
         dur: 'Allow time to explore',
         dist: 'Check local route',
         desc: source.desc || `Explore ${title} as part of your ${PLAN_CITY_LABELS[selectedCity]} trip.`,
@@ -3849,12 +3802,16 @@
     actions.appendChild(photosLink);
   });
 
-  function installCommunityFoodRatings() {
-    if (!window.SafarFoodRatings || typeof window.SafarFoodRatings.installFoodRatingWidgets !== 'function') {
-      console.warn('Food ratings module not loaded — ratings stay unavailable.');
-      return;
-    }
-    window.SafarFoodRatings.installFoodRatingWidgets(() => getSessionProfile());
+  function renderFoodRating(widget, rating) {
+    widget.dataset.rating = rating || '';
+    widget.querySelectorAll('.food-rating-button').forEach(button => {
+      const selected = button.dataset.value === rating;
+      button.classList.toggle('selected', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
+    widget.querySelector('.food-rating-status').textContent = rating
+      ? 'Your rating is saved on this device'
+      : 'Choose Good or Bad';
   }
 
   const PLACE_PHOTOS = {
@@ -4121,18 +4078,12 @@
     });
     document.querySelectorAll('.cat-icon').forEach(icon => {
       const label = icon.closest('.cat-item')?.querySelector('.cat-label')?.textContent.trim();
-      const screenId = icon.closest('.screen')?.id || '';
-      const existingImg = icon.querySelector('img');
-      if (existingImg && existingImg.getAttribute('src')) {
-        return;
-      }
-      const mustVisitPhoto = label === 'Must Visit' && (screenId === 'screen-home' || screenId.endsWith('-home'))
-        ? (screenId.includes('5556') || screenId === 'screen-chakrata-home'
+      const screenId = icon.closest('.screen')?.id;
+      const mustVisitPhoto = label === 'Must Visit' && screenId === 'screen-home'
+        ? { src: 'assets/places/hero-mussoorie.webp', alt: 'Mountain panorama near Mussoorie' }
+        : label === 'Must Visit' && screenId === 'screen-chakrata-home'
           ? { src: 'assets/places/hero-chakrata.webp', alt: 'Tiger Falls in Chakrata' }
-          : screenId.includes('5557') || screenId === 'screen-banaras-home'
-            ? { src: 'assets/places/hero-banaras.webp', alt: 'Varanasi landmark' }
-            : { src: 'assets/places/hero-mussoorie.webp', alt: 'Mountain panorama near Mussoorie' })
-        : null;
+          : null;
       const photo = mustVisitPhoto || CATEGORY_PHOTOS[label];
       if (photo) {
         icon.replaceChildren();
@@ -4160,18 +4111,55 @@
     });
   }
 
-  installCommunityFoodRatings();
-  if (getSessionProfile() && window.SafarFoodRatings?.ensureTravellerAuth) {
-    window.SafarFoodRatings.ensureTravellerAuth().catch((error) => {
-      console.warn('Could not restore traveller auth for ratings', error);
+  document.querySelectorAll('[id$="-food-cards"] .temple-card, #food-cards .temple-card, #ck-food-cards .temple-card, #banaras-food-cards .temple-card').forEach(card => {
+    const list = card.closest('[id$="-food-cards"], #food-cards, #ck-food-cards, #banaras-food-cards');
+    const name = card.querySelector('.card-name2');
+    if (!list || !name) return;
+
+    const city = list.id === 'ck-food-cards' ? 'chakrata'
+      : list.id === 'banaras-food-cards' ? 'banaras'
+      : list.id === 'food-cards' ? 'mussoorie'
+      : list.id.replace(/-food-cards$/, '');
+    const foodId = name.textContent.trim().toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'place';
+    const storageKey = `explorly-food-rating-v1:${city}:${foodId}`;
+    const savedRating = localStorage.getItem(storageKey);
+    const widget = document.createElement('div');
+    widget.className = 'food-rating';
+    widget.setAttribute('role', 'group');
+    widget.setAttribute('aria-label', `Rate ${name.textContent.trim()}`);
+    widget.innerHTML = `
+      <div class="food-rating-title">How was this food?</div>
+      <div class="food-meter" aria-hidden="true">
+        <span class="food-meter-segment"></span><span class="food-meter-segment"></span>
+        <span class="food-meter-segment"></span><span class="food-meter-segment"></span>
+        <span class="food-meter-segment"></span><span class="food-meter-marker"></span>
+      </div>
+      <div class="food-meter-labels" aria-hidden="true"><span>LOW</span><span>HIGH</span></div>
+      <div class="food-rating-options">
+        <button class="food-rating-button" type="button" data-value="bad" aria-pressed="false"> Bad</button>
+        <button class="food-rating-button" type="button" data-value="good" aria-pressed="false"> Good</button>
+      </div>
+      <div class="food-rating-status" aria-live="polite"></div>
+    `;
+    card.appendChild(widget);
+    renderFoodRating(widget, savedRating === 'good' || savedRating === 'bad' ? savedRating : '');
+
+    widget.querySelectorAll('.food-rating-button').forEach(button => {
+      button.addEventListener('click', () => {
+        const rating = button.dataset.value;
+        localStorage.setItem(storageKey, rating);
+        renderFoodRating(widget, rating);
+      });
     });
-  }
+
+  });
 
   if (!fromContent) {
     applyPlacePhotos();
+    restoreInterfaceSymbols();
   }
-  // Always restore logos / mood chips / category tile images (content homes use numeric screen ids).
-  restoreInterfaceSymbols();
 
   const planSelect = document.getElementById('plan-city-select');
   if (planSelect && CONTENT_MODE) {

@@ -1,51 +1,23 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Traveller app: public read.
-    // Admin CMS: writes only when signed in with Firebase Auth (see admin login).
+    // Public read for the traveller app.
+    // Writes are open for the demo admin panel (gated in UI by username/password safar/safar).
+    // Tighten these rules before a public production launch.
     match /states/{id} {
-      allow read: if true;
-      allow write: if request.auth != null;
+      allow read, write: if true;
     }
     match /cities/{id} {
-      allow read: if true;
-      allow write: if request.auth != null;
+      allow read, write: if true;
     }
     match /categories/{id} {
-      allow read: if true;
-      allow write: if request.auth != null;
+      allow read, write: if true;
     }
     match /places/{id} {
-      allow read: if true;
-      allow write: if request.auth != null;
+      allow read, write: if true;
     }
     match /settings/{id} {
-      allow read: if true;
-      allow write: if request.auth != null;
-    }
-
-    // Community food ratings: public read; only signed-in travellers can vote.
-    match /foodRatings/{placeKey} {
-      allow read: if true;
-      allow create, update: if request.auth != null
-        && request.resource.data.goodCount is number
-        && request.resource.data.badCount is number
-        && request.resource.data.totalCount is number
-        && request.resource.data.goodCount >= 0
-        && request.resource.data.badCount >= 0
-        && request.resource.data.totalCount >= 0;
-      allow delete: if false;
-    }
-
-    match /foodRatingVotes/{voteId} {
-      allow read: if true;
-      allow create, update: if request.auth != null
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.value in ['good', 'bad']
-        && request.resource.data.placeKey is string
-        && request.resource.data.placeKey.size() > 0;
-      allow delete: if request.auth != null
-        && resource.data.uid == request.auth.uid;
+      allow read, write: if true;
     }
   }
 }

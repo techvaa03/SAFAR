@@ -7,8 +7,4 @@ Thumbs.db
 firebase-config.js
 .firebase/
 firebase-debug.log
-**/__pycache__/
-*.pyc
-.idea/
-.vscode/
 
