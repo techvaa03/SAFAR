@@ -1,10 +1,9 @@
-// Copy this file to firebase-config.js and paste values from Firebase Console
-// Project settings → Your apps → Web app
+// Firebase web config for project safar-f40e1
 window.SAFAR_FIREBASE_CONFIG = {
-  apiKey: 'YOUR_API_KEY',
-  authDomain: 'YOUR_PROJECT.firebaseapp.com',
-  projectId: 'YOUR_PROJECT_ID',
-  storageBucket: 'YOUR_PROJECT.appspot.com',
-  messagingSenderId: 'YOUR_SENDER_ID',
-  appId: 'YOUR_APP_ID'
+  apiKey: 'AIzaSyARc5toPjgWrsguFWyWFxhYq9wAV8gItis',
+  authDomain: 'safar-f40e1.firebaseapp.com',
+  projectId: 'safar-f40e1',
+  storageBucket: 'safar-f40e1.firebasestorage.app',
+  messagingSenderId: '959551450815',
+  appId: '1:959551450815:web:c3bbbe3bde5c2451cde00a'
 };

@@ -7,23 +7,48 @@ food, stays, itineraries, and local recommendations. Content is loaded from
 ## Run locally
 
 ```powershell
+cd path\to\SAFAR-safar.raman
 python -m http.server 8080 --bind 127.0.0.1
 ```
 
 Open `http://127.0.0.1:8080/` for the traveller app.  
 Open `http://127.0.0.1:8080/admin.html` for the admin CMS.
 
+**Do not open `index.html` / `admin.html` by double-clicking** (`file://`). ES modules and Firebase need an HTTP server.
+
+## Transfer to another PC
+
+1. Copy the **whole project folder** (including `assets/`, `data/seed.json`, `js/`).
+2. On the new PC, recreate Firebase config (this file is gitignored and often missing after copy/git clone):
+   ```powershell
+   copy firebase-config.example.js firebase-config.js
+   ```
+   Paste the same web config from Firebase Console → Project settings → Your apps.
+3. Start the local server from the project root (see above).
+4. Confirm `js/public-boot.js` and `data/seed.json` exist (if missing, the git clone/copy was incomplete).
+5. Open admin → sign in with your Firebase Auth email/password.
+6. If Firestore looks empty, run **Seed from local JSON (merge)** or **Migrate category hierarchy (safe)** once.
+
+Needs on the new PC: **Python 3** (for `http.server`) or any static file server. No `npm install` required for the app itself.
+
 ## Admin + Firebase
 
 See [FIREBASE_SETUP.md](FIREBASE_SETUP.md). Short version:
 
-1. Create a Firebase project (Firestore + Storage).
-2. Copy `firebase-config.example.js` → `firebase-config.js` and paste your web config.
-3. Deploy `firestore.rules` and `storage.rules`.
-4. Sign in at `admin.html` with username **`safar`** / password **`safar`**.
-5. Run **Seed from local JSON** once, then manage states, cities, categories, and places.
+1. Create a Firebase project (Firestore + Storage + **Email/Password Auth**).
+2. Copy `firebase-config.example.js` → `firebase-config.js` and paste your web config (**do not commit** `firebase-config.js`).
+3. Deploy `firestore.rules` and `storage.rules` (public read, Auth-only write).
+4. Create an admin user under Authentication → Users.
+5. Sign in at `admin.html` with that **email + password**.
+6. Run **Seed from local JSON** once, then manage states, cities, categories, and places.
 
-Without Firebase config, the public site still runs from `data/seed.json`.
+Without Firebase config, the public site still runs from `data/seed.json` (requires `js/` + `data/` in the repo).
+
+### Before you push — checklist
+
+- [ ] `js/` folder and `data/seed.json` are included (`git status` should list them)
+- [ ] `firebase-config.js` is **not** staged (run `git rm --cached firebase-config.js` if it was committed earlier)
+- [ ] Deploy updated rules after pull: `firebase deploy --only firestore:rules,storage`
 
 ### Numeric primary keys
 
