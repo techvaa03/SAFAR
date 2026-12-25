@@ -2237,11 +2237,23 @@
       button.disabled = true;
       button.textContent = `Welcome, ${getFirstName(profile)}!`;
     }
-    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    setTimeout(() => {
+
+    const finishLogin = () => {
       clearLoginFormState();
       goTo('city');
-    }, reduceMotion ? 0 : 700);
+      installCommunityFoodRatings();
+    };
+
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const authReady = window.SafarFoodRatings?.ensureTravellerAuth
+      ? window.SafarFoodRatings.ensureTravellerAuth().catch((error) => {
+          console.warn('Traveller auth for ratings failed', error);
+        })
+      : Promise.resolve();
+
+    authReady.finally(() => {
+      setTimeout(finishLogin, reduceMotion ? 0 : 700);
+    });
   }
 
   function resendOtp() {
@@ -2287,6 +2299,11 @@
     }
     setExploreMode(false);
     clearLoginFormState();
+    if (window.SafarFoodRatings?.clearTravellerAuth) {
+      window.SafarFoodRatings.clearTravellerAuth().catch((error) => {
+        console.warn('Could not clear traveller auth', error);
+      });
+    }
     goTo('welcome');
   }
 
@@ -3255,7 +3272,9 @@
         icon: source.icon || '',
         title,
         type: source.type || categoryTitle,
-        rating: source.rating || 'Suggested stop',
+        rating: (Number.isFinite(Number(source.ratingScore)) && Number(source.ratingScore) > 0)
+          ? `★ ${Number(source.ratingScore).toFixed(1)}`
+          : (source.rating || 'Suggested stop'),
         dur: 'Allow time to explore',
         dist: 'Check local route',
         desc: source.desc || `Explore ${title} as part of your ${PLAN_CITY_LABELS[selectedCity]} trip.`,
@@ -3830,16 +3849,12 @@
     actions.appendChild(photosLink);
   });
 
-  function renderFoodRating(widget, rating) {
-    widget.dataset.rating = rating || '';
-    widget.querySelectorAll('.food-rating-button').forEach(button => {
-      const selected = button.dataset.value === rating;
-      button.classList.toggle('selected', selected);
-      button.setAttribute('aria-pressed', String(selected));
-    });
-    widget.querySelector('.food-rating-status').textContent = rating
-      ? 'Your rating is saved on this device'
-      : 'Choose Good or Bad';
+  function installCommunityFoodRatings() {
+    if (!window.SafarFoodRatings || typeof window.SafarFoodRatings.installFoodRatingWidgets !== 'function') {
+      console.warn('Food ratings module not loaded — ratings stay unavailable.');
+      return;
+    }
+    window.SafarFoodRatings.installFoodRatingWidgets(() => getSessionProfile());
   }
 
   const PLACE_PHOTOS = {
@@ -4145,50 +4160,12 @@
     });
   }
 
-  document.querySelectorAll('[id$="-food-cards"] .temple-card, #food-cards .temple-card, #ck-food-cards .temple-card, #banaras-food-cards .temple-card').forEach(card => {
-    const list = card.closest('[id$="-food-cards"], #food-cards, #ck-food-cards, #banaras-food-cards');
-    const name = card.querySelector('.card-name2');
-    if (!list || !name) return;
-
-    const city = list.id === 'ck-food-cards' ? 'chakrata'
-      : list.id === 'banaras-food-cards' ? 'banaras'
-      : list.id === 'food-cards' ? 'mussoorie'
-      : list.id.replace(/-food-cards$/, '');
-    const foodId = name.textContent.trim().toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '') || 'place';
-    const storageKey = `explorly-food-rating-v1:${city}:${foodId}`;
-    const savedRating = localStorage.getItem(storageKey);
-    const widget = document.createElement('div');
-    widget.className = 'food-rating';
-    widget.setAttribute('role', 'group');
-    widget.setAttribute('aria-label', `Rate ${name.textContent.trim()}`);
-    widget.innerHTML = `
-      <div class="food-rating-title">How was this food?</div>
-      <div class="food-meter" aria-hidden="true">
-        <span class="food-meter-segment"></span><span class="food-meter-segment"></span>
-        <span class="food-meter-segment"></span><span class="food-meter-segment"></span>
-        <span class="food-meter-segment"></span><span class="food-meter-marker"></span>
-      </div>
-      <div class="food-meter-labels" aria-hidden="true"><span>LOW</span><span>HIGH</span></div>
-      <div class="food-rating-options">
-        <button class="food-rating-button" type="button" data-value="bad" aria-pressed="false"> Bad</button>
-        <button class="food-rating-button" type="button" data-value="good" aria-pressed="false"> Good</button>
-      </div>
-      <div class="food-rating-status" aria-live="polite"></div>
-    `;
-    card.appendChild(widget);
-    renderFoodRating(widget, savedRating === 'good' || savedRating === 'bad' ? savedRating : '');
-
-    widget.querySelectorAll('.food-rating-button').forEach(button => {
-      button.addEventListener('click', () => {
-        const rating = button.dataset.value;
-        localStorage.setItem(storageKey, rating);
-        renderFoodRating(widget, rating);
-      });
+  installCommunityFoodRatings();
+  if (getSessionProfile() && window.SafarFoodRatings?.ensureTravellerAuth) {
+    window.SafarFoodRatings.ensureTravellerAuth().catch((error) => {
+      console.warn('Could not restore traveller auth for ratings', error);
     });
-
-  });
+  }
 
   if (!fromContent) {
     applyPlacePhotos();

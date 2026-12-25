@@ -3,7 +3,12 @@ import {
   uploadBytes,
   getDownloadURL
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js';
-import { storage, firebaseReady, firebaseMissing } from './js/firebase-init.js';
+import {
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged
+} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { auth, storage, firebaseReady, firebaseMissing } from './js/firebase-init.js';
 import {
   loadFromFirestore,
   loadSeedJson,
@@ -40,10 +45,6 @@ const SUBCATEGORY_PRESETS = Object.fromEntries(
 
 const expandedParents = new Set();
 
-const ADMIN_USERNAME = 'safar';
-const ADMIN_PASSWORD = 'safar';
-const ADMIN_SESSION_KEY = 'safar-admin-session-v1';
-
 const state = {
   user: null,
   bundle: {
@@ -54,25 +55,9 @@ const state = {
     places: []
   },
   view: 'dashboard',
-  editing: null
+  editing: null,
+  authReady: false
 };
-
-function isAdminLoggedIn() {
-  try {
-    return sessionStorage.getItem(ADMIN_SESSION_KEY) === '1';
-  } catch (error) {
-    return false;
-  }
-}
-
-function setAdminLoggedIn(enabled) {
-  try {
-    if (enabled) sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
-    else sessionStorage.removeItem(ADMIN_SESSION_KEY);
-  } catch (error) {
-    console.error('Could not update admin session.', error);
-  }
-}
 
 const loginView = document.getElementById('login-view');
 const appView = document.getElementById('app-view');
@@ -443,13 +428,20 @@ function renderPlaces() {
       <td>${escapeHtml(row.categoryName || categoryLabel(row.categoryId))}</td>
       <td>${escapeHtml(row.subcategoryName || (row.subcategoryId ? categoryLabel(row.subcategoryId) : '—'))}</td>
       <td>${escapeHtml(cityName(row.cityId))}</td>
+      <td>${escapeHtml(formatPlaceRating(row))}</td>
       <td>${row.active === false ? 'No' : 'Yes'}</td>
       <td class="row-actions">
         <button type="button" data-edit="places" data-id="${row.id}">Edit</button>
         <button type="button" data-delete="places" data-id="${row.id}">Delete</button>
       </td>
     </tr>
-  `).join('') || `<tr><td colspan="7">No places yet.</td></tr>`;
+  `).join('') || `<tr><td colspan="8">No places yet.</td></tr>`;
+}
+
+function formatPlaceRating(place) {
+  const score = Number(place?.ratingScore);
+  if (Number.isFinite(score) && score > 0) return `★ ${score.toFixed(1)}`;
+  return String(place?.rating || '—');
 }
 
 function renderCurrentView() {
@@ -673,7 +665,8 @@ function buildFormFields(collectionName, row) {
     <label>3. Subcategory <select name="subcategoryId" id="place-subcategory-id" ${parentNeedsSub ? 'required' : ''}><option value="">${parentNeedsSub ? 'Select subcategory' : 'None (optional for Local Market)'}</option>${childOptions}</select></label>
     <label>Place name * <input name="name" value="${escapeAttr(row.name || '')}" required placeholder="e.g. Cafe Coffee Day"></label>
     <label>Type label * <input name="type" id="place-type-label" value="${escapeAttr(row.type || row.subcategoryName || row.categoryName || '')}" required placeholder="Usually matches subcategory"></label>
-    <label>Rating * <input name="rating" value="${escapeAttr(row.rating || 'Safar guide')}" required></label>
+    <label>Rating score * (1.0–5.0) <input name="ratingScore" type="number" min="1" max="5" step="0.1" value="${escapeAttr(row.ratingScore ?? (Number(row.rating) || 4.5))}" required></label>
+    <label>Rating label <input name="rating" value="${escapeAttr(row.rating || 'Safar guide')}" placeholder="e.g. Local favourite or 4.7"></label>
     <label>Order * <input name="order" type="number" value="${escapeAttr(row.order ?? 1)}" required></label>
     <label class="full">Location * <input name="location" value="${escapeAttr(row.location || '')}" required></label>
     <label class="full">Description * <textarea name="desc" required>${escapeHtml(row.desc || '')}</textarea></label>
@@ -879,13 +872,18 @@ async function saveModal(event) {
         [data.cityId, 'City'],
         [data.categoryId, 'Parent category'],
         [data.type, 'Type label'],
-        [data.rating, 'Rating'],
+        [data.ratingScore, 'Rating score'],
         [data.location, 'Location'],
         [data.desc, 'Description'],
         [data.tip, 'Local tip'],
         [data.order, 'Order'],
         [data.active, 'Active']
       ]);
+      const ratingScore = Number(data.ratingScore);
+      if (!Number.isFinite(ratingScore) || ratingScore < 1 || ratingScore > 5) {
+        throw new Error('Rating score must be a number between 1.0 and 5.0.');
+      }
+      const ratingLabel = String(data.rating || '').trim() || String(ratingScore);
       const parent = state.bundle.categories.find(item => item.id === data.categoryId);
       if (!parent || !isParentCategory(parent)) {
         throw new Error('Select a valid parent category (Food, Stay, Local Market, or Must Visit).');
@@ -925,7 +923,8 @@ async function saveModal(event) {
         name: requireText(data.name, 'Place name').trim(),
         type: requireText(data.type, 'Type label').trim(),
         tags: parseList(data.tags),
-        rating: requireText(data.rating, 'Rating').trim(),
+        ratingScore: Math.round(ratingScore * 10) / 10,
+        rating: ratingLabel,
         location: requireText(data.location, 'Location').trim(),
         desc: requireText(data.desc, 'Description').trim(),
         tip: requireText(data.tip, 'Local tip').trim(),
@@ -1182,20 +1181,32 @@ async function runSeed(replace) {
 function bindEvents() {
   document.getElementById('login-form').addEventListener('submit', async event => {
     event.preventDefault();
-    const username = document.getElementById('login-username').value.trim();
+    const email = document.getElementById('login-email').value.trim();
     const password = document.getElementById('login-password').value;
     const status = document.getElementById('login-status');
-    if (username !== ADMIN_USERNAME || password !== ADMIN_PASSWORD) {
-      setStatus(status, 'Invalid username or password.', 'error');
+    if (!firebaseReady || !auth) {
+      setStatus(status, 'Firebase config required. Create firebase-config.js from the example.', 'error');
       return;
     }
-    setStatus(status, '');
-    setAdminLoggedIn(true);
-    await enterAdmin();
+    setStatus(status, 'Signing in…', '');
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      setStatus(status, '');
+    } catch (error) {
+      console.error(error);
+      const hint = error?.code === 'auth/user-not-found' || error?.code === 'auth/invalid-credential'
+        ? ' Create an Email/Password user in Firebase Console → Authentication → Users.'
+        : '';
+      setStatus(status, `Sign-in failed: ${error.message || error.code || 'unknown'}.${hint}`, 'error');
+    }
   });
 
-  document.getElementById('logout-btn').addEventListener('click', () => {
-    setAdminLoggedIn(false);
+  document.getElementById('logout-btn').addEventListener('click', async () => {
+    try {
+      if (auth) await signOut(auth);
+    } catch (error) {
+      console.error(error);
+    }
     showLoggedOut();
   });
   document.getElementById('admin-nav').addEventListener('click', event => {
@@ -1287,7 +1298,8 @@ function bindEvents() {
 function showLoggedIn() {
   loginView.hidden = true;
   appView.hidden = false;
-  document.getElementById('admin-user').textContent = `Signed in as ${ADMIN_USERNAME}`;
+  const label = state.user?.email || state.user?.uid || 'admin';
+  document.getElementById('admin-user').textContent = `Signed in as ${label}`;
 }
 
 function showLoggedOut() {
@@ -1299,8 +1311,8 @@ function showLoggedOut() {
   setStatus(document.getElementById('login-status'), '');
 }
 
-async function enterAdmin() {
-  state.user = { username: ADMIN_USERNAME };
+async function enterAdmin(user) {
+  state.user = { email: user?.email || '', uid: user?.uid || '' };
   showLoggedIn();
   await refreshBundle();
   showView('dashboard');
@@ -1311,11 +1323,12 @@ bindEvents();
 if (!firebaseReady) {
   const warn = document.getElementById('login-config-warn');
   warn.hidden = false;
-  warn.textContent = `Firebase config is optional for login. To save to Firestore, add firebase-config.js values. Missing: ${firebaseMissing.join(', ') || 'values'}. See FIREBASE_SETUP.md.`;
-}
-
-if (isAdminLoggedIn()) {
-  enterAdmin();
-} else {
+  warn.textContent = `Firebase config is required for admin. Copy firebase-config.example.js → firebase-config.js and paste your web config. Missing: ${firebaseMissing.join(', ') || 'values'}. See FIREBASE_SETUP.md.`;
   showLoggedOut();
+} else {
+  onAuthStateChanged(auth, async user => {
+    state.authReady = true;
+    if (user) await enterAdmin(user);
+    else showLoggedOut();
+  });
 }

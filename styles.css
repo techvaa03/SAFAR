@@ -263,7 +263,17 @@
     }
     .food-rating-button[data-value="bad"].selected { border-color: #dc2626; background: #fef2f2; color: #b91c1c; }
     .food-rating-button[data-value="good"].selected { border-color: #16a34a; background: #f0fdf4; color: #15803d; }
+    .food-rating-button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .food-rating.is-locked .food-rating-options { opacity: 0.85; }
+    .food-rating-community {
+      margin: 0 0 8px;
+      color: #1a3a5c;
+      font-size: 10px;
+      font-weight: 700;
+      text-align: center;
+    }
     .food-rating-status { min-height: 13px; margin-top: 6px; color: #888; font-size: 10px; text-align: center; }
+    .food-rating.is-busy .food-rating-status { color: #1a3a5c; }
 
     /* ── STAY SCREEN ── */
     .stay-header { background: linear-gradient(135deg, #0f766e 0%, #0d9488 50%, #2dd4bf 100%); }

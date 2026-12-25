@@ -11,11 +11,11 @@
   <div id="login-view" class="login-wrap">
     <div class="login-card">
       <h1>Safar Admin</h1>
-      <p>Sign in with the admin username and password.</p>
+      <p>Sign in with a Firebase Auth email and password (Authentication → Users).</p>
       <div id="login-config-warn" class="cfg-warn" hidden></div>
       <form id="login-form">
-        <label>Username
-          <input id="login-username" type="text" autocomplete="username" required/>
+        <label>Email
+          <input id="login-email" type="email" autocomplete="username" required/>
         </label>
         <label>Password
           <input id="login-password" type="password" autocomplete="current-password" required/>
@@ -130,7 +130,7 @@
             </label>
             <button class="btn" type="button" data-create="places">Add place</button>
           </div>
-          <div class="table-wrap"><table><thead><tr><th>Photo</th><th>Name</th><th>Category</th><th>Subcategory</th><th>City</th><th>Active</th><th></th></tr></thead><tbody id="table-places"></tbody></table></div>
+          <div class="table-wrap"><table><thead><tr><th>Photo</th><th>Name</th><th>Category</th><th>Subcategory</th><th>City</th><th>Rating</th><th>Active</th><th></th></tr></thead><tbody id="table-places"></tbody></table></div>
         </section>
 
         <section class="panel view" id="view-seed" hidden>
